@@ -143,7 +143,7 @@ export async function createDemo(db: Db): Promise<{ assets: number; sections: nu
       const mv = (data: Omit<Prisma.AssetMovementUncheckedCreateInput, "by">) =>
         tx.assetMovement.create({ data: { by: BY, isDemo: true, ...data } });
       await mv({ assetId: assets[1].id, action: "TRANSFER", fromLocationId: locs[1].id, toLocationId: locs[6].id, dateTime: daysAgo(120), note: "ย้ายเข้าห้องปฏิบัติการคอมพิวเตอร์" });
-      await mv({ assetId: assets[3].id, action: "BORROW", fromLocationId: locs[3].id, borrowerName: "นายตัวอย่าง ใจดี (แผนกวิชาการติดต่อสื่อสาร)", dueDate: dateOnly(daysAgo(-10)), dateTime: daysAgo(5), note: "ใช้สอนนอกสถานที่" });
+      await mv({ assetId: assets[3].id, action: "BORROW", fromLocationId: locs[3].id, borrowerName: "นายตัวอย่าง ใจดี (ฝ่ายประชาสัมพันธ์)", dueDate: dateOnly(daysAgo(-10)), dateTime: daysAgo(5), note: "ใช้งานนอกสถานที่" });
       await mv({ assetId: assets[5].id, action: "BORROW", fromLocationId: locs[0].id, borrowerName: "นายตัวอย่าง ขยัน", dueDate: dateOnly(daysAgo(3)), dateTime: daysAgo(20), note: "ยืมไปทำรายงาน" });
       await mv({ assetId: assets[4].id, action: "BORROW", fromLocationId: locs[3].id, borrowerName: "นายตัวอย่าง รักงาน", dueDate: dateOnly(daysAgo(40)), dateTime: daysAgo(50), returnedAt: daysAgo(41) });
       await mv({ assetId: assets[4].id, action: "RETURN", fromLocationId: locs[3].id, dateTime: daysAgo(41), note: "คืนสภาพปกติ" });

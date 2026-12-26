@@ -1,3 +1,4 @@
+import { getTerms } from "@/lib/settings";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
@@ -12,6 +13,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 export const metadata = { title: "แดชบอร์ด" };
 
 export default async function Dashboard() {
+  const t = await getTerms();
   const user = await requireUser("asset:read");
   const today = new Date(new Date().toISOString().slice(0, 10));
   const scope = assetScope(user);
@@ -91,7 +93,7 @@ export default async function Dashboard() {
       {scoped && !user.sectionId && (
         <div className="alert alert-warning">
           <i className="bi bi-exclamation-triangle me-2" />
-          บัญชีนี้ยังไม่ได้กำหนดแผนก จึงยังไม่เห็นครุภัณฑ์ใด ๆ — กรุณาติดต่อผู้ดูแลระบบ
+          บัญชีนี้ยังไม่ได้กำหนด{t.section} จึงยังไม่เห็นครุภัณฑ์ใด ๆ — กรุณาติดต่อผู้ดูแลระบบ
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { getTerms } from "@/lib/settings";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
@@ -10,11 +11,12 @@ import { personName } from "@/lib/labels";
 import { SectionForm, type SectionUserOption } from "./SectionForm";
 import { deleteSection } from "./actions";
 
-export const metadata = { title: "แผนก" };
+export const generateMetadata = async () => ({ title: (await getTerms()).section });
 
 const MEMBER = { id: true, username: true, displayName: true, rank: true, isActive: true } as const;
 
 export default async function SectionsPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  const t = await getTerms();
   const user = await requireUser("master:read");
   const canWrite = can(user.role, "master:write");
   const canAssign = can(user.role, "user:manage");
@@ -42,7 +44,7 @@ export default async function SectionsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="แผนก" icon="bi-diagram-3" subtitle={`ทั้งหมด ${rows.length} แผนก`} />
+      <PageHeader title={t.section} icon="bi-diagram-3" subtitle={`ทั้งหมด ${rows.length} ${t.section}`} />
       <div className="row g-4">
         <div className={canWrite ? "col-lg-8" : "col-12"}>
           <div className="card">
@@ -50,9 +52,9 @@ export default async function SectionsPage({ searchParams }: { searchParams: Pro
               <table className="table table-hover">
                 <thead className="table-light">
                   <tr>
-                    <th>แผนก</th>
+                    <th>{t.section}</th>
                     <th className="d-none d-md-table-cell">อาคาร / ห้อง</th>
-                    <th className="d-none d-md-table-cell">ผู้ดูแลแผนก</th>
+                    <th className="d-none d-md-table-cell">ผู้ดูแล{t.section}</th>
                     <th className="text-end">ครุภัณฑ์</th>
                     {canWrite && <th style={{ width: 110 }} />}
                   </tr>
@@ -95,14 +97,14 @@ export default async function SectionsPage({ searchParams }: { searchParams: Pro
                             action={deleteSection.bind(null, r.id)}
                             icon="bi-trash"
                             ariaLabel="ลบ"
-                            title="ลบแผนก"
+                            title={`ลบ${t.section}`}
                             body={<>ต้องการลบ “{r.locationName}” ใช่หรือไม่?</>}
                           />
                         </td>
                       )}
                     </tr>
                   ))}
-                  {rows.length === 0 && <EmptyRow colSpan={5}>ยังไม่มีแผนก — เพิ่มแผนกก่อนบันทึกครุภัณฑ์</EmptyRow>}
+                  {rows.length === 0 && <EmptyRow colSpan={5}>ยังไม่มี{t.section} — เพิ่ม{t.section}ก่อนบันทึกครุภัณฑ์</EmptyRow>}
                 </tbody>
               </table>
             </div>
@@ -111,7 +113,7 @@ export default async function SectionsPage({ searchParams }: { searchParams: Pro
         {canWrite && (
           <div className="col-lg-4">
             <div className="card">
-              <div className="card-header fw-medium">{editing ? "แก้ไขแผนก" : "เพิ่มแผนก"}</div>
+              <div className="card-header fw-medium">{editing ? `แก้ไข${t.section}` : `เพิ่ม${t.section}`}</div>
               <div className="card-body">
                 <SectionForm value={editing} sectionUsers={options} />
               </div>

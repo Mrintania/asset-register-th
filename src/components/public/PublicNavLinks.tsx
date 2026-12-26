@@ -10,11 +10,11 @@ const LINKS = [
 ] as const;
 
 /** Public navbar links with the current section highlighted. */
-export function PublicNavLinks() {
+export function PublicNavLinks({ portal }: { portal: boolean }) {
   const path = usePathname();
   return (
     <>
-      {LINKS.map((l) => {
+      {LINKS.filter(() => portal).map((l) => {
         const active = "exact" in l ? path === l.href : path === l.href || path.startsWith(`${l.href}/`);
         return (
           <Link

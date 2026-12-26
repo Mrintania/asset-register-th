@@ -36,10 +36,18 @@ describe("asset scope", () => {
     expect(assetScope({ role: "STAFF", sectionId: "s1" })).toEqual({});
     expect(sectionScope({ role: "AUDITOR", sectionId: null })).toEqual({});
   });
+  const open = { publicPortal: "true" };
+  it("closed portal: anonymous sees nothing, staff keep their own scope", () => {
+    const closed = { publicPortal: "false" };
+    const nothing = { id: { in: [] } };
+    expect(viewerAssetScope(null, closed)).toEqual(nothing);
+    expect(viewerAssetScope({ role: "ADMIN", sectionId: null }, closed)).toEqual({});
+    expect(viewerAssetScope({ role: "SECTION", sectionId: "s1" }, closed)).toEqual({ OR: [nothing, { locationId: "s1" }] });
+  });
   it("public pages: anonymous → public only; section officer → public or own section", () => {
-    expect(viewerAssetScope(null)).toEqual(PUBLIC_ASSET);
-    expect(viewerAssetScope({ role: "ADMIN", sectionId: null })).toEqual({});
-    expect(viewerAssetScope({ role: "SECTION", sectionId: "s1" })).toEqual({ OR: [PUBLIC_ASSET, { locationId: "s1" }] });
+    expect(viewerAssetScope(null, open)).toEqual(PUBLIC_ASSET);
+    expect(viewerAssetScope({ role: "ADMIN", sectionId: null }, open)).toEqual({});
+    expect(viewerAssetScope({ role: "SECTION", sectionId: "s1" }, open)).toEqual({ OR: [PUBLIC_ASSET, { locationId: "s1" }] });
   });
 });
 

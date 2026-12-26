@@ -1,5 +1,6 @@
 "use client";
 
+import { useTerms } from "@/components/ui/TermsProvider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -7,11 +8,13 @@ import { ActionForm, Field, SubmitButton, type FormResult } from "@/components/u
 import { ImageCapture } from "@/components/assets/ImageCapture";
 import { ASSET_CONDITIONS, ASSET_STATUSES, CONDITION_LABEL, STATUS_LABEL } from "@/lib/labels";
 import { fileUrl } from "@/lib/storage-url";
-import { createAsset, updateAsset } from "./actions";
+import { showsRequisitionNo } from "@/lib/terms";
+import { createAsset, previewNumber, updateAsset, type AssetNumberPreview } from "./actions";
 
 export interface AssetFormValues {
   id: string;
   assetCode: string;
+  requisitionNo: string | null;
   assetName: string;
   categoryId: string;
   requisitionUnit: string | null;
@@ -35,13 +38,25 @@ export function AssetForm({
   categories,
   locations,
   defaultFiscalYear,
+  autoNumber = false,
 }: {
   value: AssetFormValues | null;
   categories: { id: string; categoryName: string; icon: string; isPublic: boolean }[];
   locations: { id: string; locationName: string; building: string | null; room: string | null }[];
   defaultFiscalYear: number;
+  /** New asset: leaving the number blank lets the system issue one. */
+  autoNumber?: boolean;
 }) {
   const router = useRouter();
+  const t = useTerms();
+  const [preview, setPreview] = useState<AssetNumberPreview | null>(null);
+  // Category, section and fiscal year may all be part of the number.
+  const refreshPreview = async (form: HTMLFormElement | null) => {
+    if (!autoNumber || !form) return;
+    const f = new FormData(form);
+    const [c, l] = [String(f.get("categoryId") ?? ""), String(f.get("locationId") ?? "")];
+    setPreview(c && l ? await previewNumber(c, l, String(f.get("fiscalYear") ?? "")).catch(() => null) : null);
+  };
   const [imgBusy, setImgBusy] = useState(false);
   const action = value ? updateAsset.bind(null, value.id) : createAsset;
   const onSuccess = (r: FormResult) => {
@@ -57,14 +72,31 @@ export function AssetForm({
             <div className="card-header fw-medium">ข้อมูลครุภัณฑ์</div>
             <div className="card-body">
               <div className="row gx-3">
-                <Field name="assetCode" label="เลขที่ใบเบิก" required className="col-md-5">
-                  <input id="assetCode" name="assetCode" className="form-control" defaultValue={value?.assetCode} maxLength={64} />
+                <Field
+                  name="assetCode"
+                  label={t.assetCode}
+                  required={!autoNumber}
+                  className="col-md-5"
+                  hint={
+                    autoNumber
+                      ? (preview?.message ?? (preview?.code ? `เว้นว่าง = ระบบออกเลขให้ตอนบันทึก (ถัดไป ${preview.code})` : "เว้นว่าง = ระบบออกเลขให้ตอนบันทึก"))
+                      : undefined
+                  }
+                >
+                  <input
+                    id="assetCode"
+                    name="assetCode"
+                    className="form-control"
+                    defaultValue={value?.assetCode}
+                    placeholder={autoNumber ? (preview?.code ?? "ออกเลขอัตโนมัติ") : undefined}
+                    maxLength={64}
+                  />
                 </Field>
                 <Field name="assetName" label="ชื่อครุภัณฑ์" required className="col-md-7">
                   <input id="assetName" name="assetName" className="form-control" defaultValue={value?.assetName} />
                 </Field>
                 <Field name="categoryId" label="หมวดหมู่" required className="col-md-4">
-                  <select id="categoryId" name="categoryId" className="form-select" defaultValue={value?.categoryId ?? ""}>
+                  <select id="categoryId" name="categoryId" className="form-select" defaultValue={value?.categoryId ?? ""} onChange={(e) => refreshPreview(e.target.form)}>
                     <option value="" disabled>
                       — เลือกหมวดหมู่ —
                     </option>
@@ -85,10 +117,10 @@ export function AssetForm({
                     defaultValue={value?.requisitionUnit ?? ""}
                   />
                 </Field>
-                <Field name="locationId" label="แผนกที่เบิก" required className="col-md-4">
-                  <select id="locationId" name="locationId" className="form-select" defaultValue={value?.locationId ?? ""}>
+                <Field name="locationId" label={`${t.section}ที่เบิก`} required className="col-md-4">
+                  <select id="locationId" name="locationId" className="form-select" defaultValue={value?.locationId ?? ""} onChange={(e) => refreshPreview(e.target.form)}>
                     <option value="" disabled>
-                      — เลือกแผนก —
+                      — เลือก{t.section} —
                     </option>
                     {locations.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -160,6 +192,7 @@ export function AssetForm({
                     inputMode="numeric"
                     className="form-control"
                     defaultValue={value ? (value.fiscalYear ?? "") : defaultFiscalYear}
+                    onBlur={(e) => refreshPreview(e.target.form)}
                   />
                 </Field>
                 <Field name="price" label="ราคาต่อหน่วย (บาท)" className="col-md-4">
@@ -174,7 +207,12 @@ export function AssetForm({
                     defaultValue={value?.price ?? "0"}
                   />
                 </Field>
-                <Field name="fundingSource" label="แหล่งเงินงบประมาณ" className="col-12">
+                {showsRequisitionNo(t) && (
+                  <Field name="requisitionNo" label="เลขที่ใบเบิก" hint="ซ้ำกันได้ — ใบเบิกหนึ่งใบมีได้หลายรายการ" className="col-md-6">
+                    <input id="requisitionNo" name="requisitionNo" className="form-control" defaultValue={value?.requisitionNo ?? ""} maxLength={64} />
+                  </Field>
+                )}
+                <Field name="fundingSource" label="แหล่งเงินงบประมาณ" className={showsRequisitionNo(t) ? "col-md-6" : "col-12"}>
                   <input
                     id="fundingSource"
                     name="fundingSource"

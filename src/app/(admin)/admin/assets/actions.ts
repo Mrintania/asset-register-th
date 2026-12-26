@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
+import { allocateAssetCode, AssetNumberError, deletedNote, previewAssetCode } from "@/lib/asset-number-server";
+import { getSettings, getTerms } from "@/lib/settings";
+import { termsOf, type Terms } from "@/lib/terms";
 import { assetScope, sectionScope, type ScopeUser } from "@/lib/scope";
 import { logAudit } from "@/lib/audit";
 import { ASSET_CONDITIONS, ASSET_STATUSES } from "@/lib/labels";
@@ -26,38 +29,42 @@ import {
   type ActionResult,
 } from "@/lib/action";
 
-const schema = z.object({
-  assetCode: reqStr("เลขที่ใบเบิก", 64),
-  assetName: reqStr("ชื่อครุภัณฑ์", 255),
-  categoryId: z.string().min(1, "กรุณาเลือกหมวดหมู่"),
-  requisitionUnit: optStr(),
-  locationId: z.string().min(1, "กรุณาเลือกแผนกที่เบิก"),
-  brand: optStr(),
-  model: optStr(),
-  serialNumber: optStr(),
-  acquisitionDate: optDate,
-  fiscalYear: z
-    .string()
-    .trim()
-    .optional()
-    .transform((v, ctx) => {
-      if (!v) return null;
-      const n = Number(v);
-      if (!Number.isInteger(n) || n < 2400 || n > 2700) {
-        ctx.addIssue({ code: "custom", message: "ปีงบประมาณ (พ.ศ.) ไม่ถูกต้อง" });
-        return z.NEVER;
-      }
-      return n;
-    }),
-  price: money,
-  fundingSource: optStr(),
-  responsiblePerson: optStr(),
-  status: z.enum(ASSET_STATUSES as [string, ...string[]], { error: "สถานะไม่ถูกต้อง" }),
-  condition: z.enum(ASSET_CONDITIONS as [string, ...string[]], { error: "สภาพไม่ถูกต้อง" }),
-  note: optStr(5000),
-});
+const schema = (t: Terms, autoNumber = false) =>
+  z.object({
+    // Blank = issue one (new assets, when automatic numbering is on).
+    assetCode: autoNumber ? z.string().trim().max(64, "ยาวเกิน 64 ตัวอักษร").default("") : reqStr(t.assetCode, 64),
+    // Absent when the form doesn't show it: then the stored value is kept.
+    requisitionNo: z.string().trim().max(64, "ยาวเกิน 64 ตัวอักษร").transform((v) => v || null).optional(),
+    assetName: reqStr("ชื่อครุภัณฑ์", 255),
+    categoryId: z.string().min(1, "กรุณาเลือกหมวดหมู่"),
+    requisitionUnit: optStr(),
+    locationId: z.string().min(1, `กรุณาเลือก${t.section}ที่เบิก`),
+    brand: optStr(),
+    model: optStr(),
+    serialNumber: optStr(),
+    acquisitionDate: optDate,
+    fiscalYear: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v, ctx) => {
+        if (!v) return null;
+        const n = Number(v);
+        if (!Number.isInteger(n) || n < 2400 || n > 2700) {
+          ctx.addIssue({ code: "custom", message: "ปีงบประมาณ (พ.ศ.) ไม่ถูกต้อง" });
+          return z.NEVER;
+        }
+        return n;
+      }),
+    price: money,
+    fundingSource: optStr(),
+    responsiblePerson: optStr(),
+    status: z.enum(ASSET_STATUSES as [string, ...string[]], { error: "สถานะไม่ถูกต้อง" }),
+    condition: z.enum(ASSET_CONDITIONS as [string, ...string[]], { error: "สภาพไม่ถูกต้อง" }),
+    note: optStr(5000),
+  });
 
-type Parsed = z.infer<typeof schema>;
+type Parsed = z.infer<ReturnType<typeof schema>>;
 
 function toData(d: Parsed) {
   return {
@@ -73,6 +80,36 @@ function imageFrom(fd: FormData): File | null {
   return f instanceof File && f.size > 0 ? f : null;
 }
 
+const takes = (e: unknown, column: string) =>
+  e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002" && String(e.meta?.target).includes(column);
+
+/** Problems with the asset's number, shown on the field to fix. */
+async function codeError(e: unknown): Promise<ActionResult<never> | null> {
+  if (e instanceof AssetNumberError) return fail(e.message, { [e.field]: e.message });
+  if (!takes(e, "assetCode")) return null;
+  const message = `${(await getTerms()).assetCode}นี้มีอยู่แล้วในทะเบียน`;
+  return fail(message, { assetCode: message });
+}
+
+export interface AssetNumberPreview {
+  code?: string;
+  message?: string;
+}
+
+/** The number a new asset would get now (form hint only; nothing is reserved). */
+export async function previewNumber(categoryId: string, locationId: string, fiscalYear: string): Promise<AssetNumberPreview> {
+  const user = await assertUser("asset:write");
+  const s = await getSettings();
+  if (s.assetNumberMode !== "auto") return {};
+  try {
+    const d = { categoryId: parseId(categoryId), locationId: parseId(locationId), fiscalYear: Number(fiscalYear) || null };
+    await assertRefs(d.categoryId, d.locationId, user);
+    return { code: await previewAssetCode(prisma, s.assetNumberPattern, d, termsOf(s)) };
+  } catch (e) {
+    return e instanceof AssetNumberError ? { message: e.message } : {};
+  }
+}
+
 /** Category must exist; section must exist AND be one the user may file assets under. */
 async function assertRefs(categoryId: string, locationId: string, user: ScopeUser) {
   const [c, l] = await Promise.all([
@@ -86,22 +123,28 @@ export async function createAsset(fd: FormData): Promise<ActionResult<{ id: stri
   let saved: { imageFileName: string; thumbFileName: string } | null = null;
   try {
     const user = await assertUser("asset:write");
-    const d = schema.parse(formToObject(fd));
+    const s = await getSettings();
+    const t = termsOf(s);
+    const d = schema(t, s.assetNumberMode === "auto").parse(formToObject(fd));
     await assertRefs(d.categoryId, d.locationId, user);
     const image = imageFrom(fd);
-    if (image) saved = await saveAssetImage(d.assetCode, image);
+    if (image) saved = await saveAssetImage(d.assetCode || "NEW", image);
 
     // Verification codes are random; retry on the (astronomically rare) collision.
     let row;
     for (let attempt = 0; ; attempt++) {
       try {
-        row = await prisma.asset.create({
-          data: { ...toData(d), ...(saved ?? {}), verificationCode: newVerificationCode() },
-        });
+        row = await prisma.$transaction(
+          async (tx) => {
+            const assetCode = d.assetCode || (await allocateAssetCode(tx, d, t));
+            return tx.asset.create({ data: { ...toData(d), assetCode, ...(saved ?? {}), verificationCode: newVerificationCode() } });
+          },
+          { maxWait: 15_000, timeout: 20_000 },
+        );
         break;
       } catch (e) {
-        const target = (e as Prisma.PrismaClientKnownRequestError).meta?.target;
-        if (attempt < 3 && e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002" && String(target).includes("verification")) continue;
+        // Also when someone typed, by hand, the number just being issued.
+        if (attempt < 3 && (takes(e, "verification") || (!d.assetCode && takes(e, "assetCode")))) continue;
         throw e;
       }
     }
@@ -117,7 +160,7 @@ export async function createAsset(fd: FormData): Promise<ActionResult<{ id: stri
   } catch (e) {
     if (saved) await deleteStoredFiles(saved.imageFileName, saved.thumbFileName);
     if (e instanceof ImageRejectedError) return fail(e.message);
-    return toActionError(e);
+    return (await codeError(e)) ?? toActionError(e);
   }
 }
 
@@ -128,7 +171,8 @@ export async function updateAsset(id: string, fd: FormData): Promise<ActionResul
     id = parseId(id);
     const before = await prisma.asset.findFirst({ where: { id, deletedAt: null, ...assetScope(user) } });
     if (!before) return fail("ไม่พบครุภัณฑ์");
-    const d = schema.parse(formToObject(fd));
+    const t = await getTerms();
+    const d = schema(t).parse(formToObject(fd));
     await assertRefs(d.categoryId, d.locationId, user);
     const image = imageFrom(fd);
     const removeImage = fd.get("removeImage") === "on";
@@ -182,7 +226,7 @@ export async function updateAsset(id: string, fd: FormData): Promise<ActionResul
   } catch (e) {
     if (saved) await deleteStoredFiles(saved.imageFileName, saved.thumbFileName);
     if (e instanceof ImageRejectedError) return fail(e.message);
-    return toActionError(e);
+    return (await codeError(e)) ?? toActionError(e);
   }
 }
 
@@ -197,10 +241,10 @@ export async function deleteAsset(id: string): Promise<ActionResult> {
       where: { id },
       data: {
         deletedAt: new Date(),
-        // Free the unique code so a correctly-entered replacement can reuse it;
-        // the original code is kept in the note and the audit log.
+        // Free the unique code so a correctly-entered replacement can reuse it.
+        // The original stays in the note, where automatic numbering skips it.
         assetCode: `DEL-${Date.now().toString(36)}-${id.slice(-6)}`,
-        note: `[ลบจากทะเบียน — เลขเดิม ${before.assetCode}]${before.note ? `\n${before.note}` : ""}`,
+        note: deletedNote(before.assetCode, before.note),
       },
     });
     invalidateFileAccess();

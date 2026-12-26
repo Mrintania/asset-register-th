@@ -1,16 +1,19 @@
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
 import { logoUrl } from "@/lib/storage-url";
-import { getSettings } from "@/lib/settings";
+import { getSettings, getTerms } from "@/lib/settings";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
+import { currentFiscalYearBE } from "@/lib/thai-date";
 import { LogoForm } from "./LogoForm";
+import { NumberForm } from "./NumberForm";
 import { SettingsForm } from "./SettingsForm";
 import { clearDemoAction, createDemoAction } from "./actions";
 
 export const metadata = { title: "ตั้งค่าระบบ" };
 
 export default async function SettingsPage() {
+  const t = await getTerms();
   await requireUser("settings:write");
   const [s, demoCount] = await Promise.all([getSettings(), prisma.asset.count({ where: { isDemo: true } })]);
   return (
@@ -21,6 +24,7 @@ export default async function SettingsPage() {
           <SettingsForm s={s} />
         </div>
         <div className="col-xl-4">
+          <NumberForm mode={s.assetNumberMode} pattern={s.assetNumberPattern} fiscalYear={currentFiscalYearBE()} />
           <LogoForm logo={logoUrl(s.logoFile)} custom={!!s.logoFile} />
           <div className="card border-warning">
             <div className="card-header fw-medium bg-warning-subtle">
@@ -29,8 +33,8 @@ export default async function SettingsPage() {
             </div>
             <div className="card-body">
               <p className="small">
-                สร้างหมวดหมู่ แผนกตัวอย่าง 8 แผนก ครุภัณฑ์ตัวอย่าง 15 รายการ พร้อมประวัติย้าย/ยืม-คืน/ซ่อม
-                และบัญชีเจ้าหน้าที่แผนก 3 บัญชี สำหรับทดลองใช้งานและฝึกอบรม ทุกรายการมีรหัสขึ้นต้น <code>DEMO-</code>
+                สร้างหมวดหมู่ {t.section}ตัวอย่าง 8 {t.section} ครุภัณฑ์ตัวอย่าง 15 รายการ พร้อมประวัติย้าย/ยืม-คืน/ซ่อม
+                และบัญชีเจ้าหน้าที่{t.section} 3 บัญชี สำหรับทดลองใช้งานและฝึกอบรม ทุกรายการมีรหัสขึ้นต้น <code>DEMO-</code>
               </p>
               <p className="small">
                 บัญชีตัวอย่าง (<code>demo.s02</code>, <code>demo.s04</code>, <code>demo.s07</code>) ถูกสร้างแบบ

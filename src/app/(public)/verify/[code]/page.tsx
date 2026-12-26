@@ -1,9 +1,10 @@
+import { requirePortal } from "@/lib/portal";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { normaliseVerificationCode } from "@/lib/verification";
 import { viewerAssetScope } from "@/lib/scope";
-import { currentUser } from "@/lib/guard";
+import { termsOf } from "@/lib/terms";
 import { STATUS_LABEL } from "@/lib/labels";
 import { thaiDateLong, thaiDateTime } from "@/lib/thai-date";
 import { AssetThumb } from "@/components/assets/AssetThumb";
@@ -23,13 +24,15 @@ function safeDecode(s: string): string {
 export default async function VerifyResult({ params }: { params: Promise<{ code: string }> }) {
   const raw = safeDecode((await params).code).trim().slice(0, 64);
   const code = normaliseVerificationCode(raw);
-  const [settings, viewer] = await Promise.all([getSettings(), currentUser()]);
+  const viewer = await requirePortal(null);
+  const settings = await getSettings();
+  const t = termsOf(settings);
   // Restricted categories answer "not found" to the public (and to a section
   // officer outside their section) — same response as a code that doesn't
   // exist, so the page can't confirm they're in the register.
   const a = await prisma.asset.findFirst({
     where: {
-      AND: [{ deletedAt: null, OR: [{ verificationCode: code }, { assetCode: raw }] }, viewerAssetScope(viewer)],
+      AND: [{ deletedAt: null, OR: [{ verificationCode: code }, { assetCode: raw }] }, viewerAssetScope(viewer, settings)],
     },
     select: {
       id: true,
@@ -85,7 +88,7 @@ export default async function VerifyResult({ params }: { params: Promise<{ code:
           </div>
           <ul className="list-group mb-4">
             <li className="list-group-item d-flex justify-content-between">
-              <span className="text-secondary">เลขที่ใบเบิก</span>
+              <span className="text-secondary">{t.assetCode}</span>
               <code>{a.assetCode}</code>
             </li>
             <li className="list-group-item d-flex justify-content-between">

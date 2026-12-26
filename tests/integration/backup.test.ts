@@ -132,6 +132,16 @@ describe.skipIf(!url)("backup and restore", () => {
     expect(asset.price.toFixed(2)).toBe("24500.75");
   });
 
+  it("restores a backup made before newer columns existed", async () => {
+    const old = path.join(dir, "old.tar.gz");
+    await rewrite(file, old, (name, body) =>
+      name === "db/Asset.ndjson" ? Buffer.from(body.toString("utf8").replace(/"requisitionNo":null,?/g, "")) : body,
+    );
+    await verifyBackup(prisma, old);
+    await restoreBackup(prisma, old, { uploads });
+    expect(await snapshot()).toEqual(before);
+  });
+
   it("rejects a tampered or truncated archive without touching the data", async () => {
     const tampered = path.join(dir, "tampered.tar.gz");
     await rewrite(file, tampered, (name, body) => (name === "db/AssetMovement.ndjson" ? Buffer.alloc(0) : body));

@@ -166,7 +166,7 @@ export default async function BackupPage() {
             <div className="card-body">
               <UploadBackupForm maxMb={maxMb} />
               <div className="small text-secondary mt-3">
-                ไฟล์ใหญ่ (เกิน ~100 MB ผ่าน Cloudflare): คัดลอกไฟล์ขึ้นเซิร์ฟเวอร์ไปที่โฟลเดอร์ด้านบนโดยตรง ตั้งชื่อเป็น{" "}
+                ไฟล์ใหญ่ (เกินขนาดที่พร็อกซีหน้าเว็บยอมรับ เช่น ~100 MB เมื่อใช้ Cloudflare): คัดลอกไฟล์ขึ้นเซิร์ฟเวอร์ไปที่โฟลเดอร์ด้านบนโดยตรง ตั้งชื่อเป็น{" "}
                 <code>edu-logmis-YYYY-MM-DD-HHMMSS-upload.tar.gz</code> แล้วรีเฟรชหน้านี้
               </div>
             </div>

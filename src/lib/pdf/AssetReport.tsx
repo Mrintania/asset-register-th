@@ -1,6 +1,7 @@
 import path from "node:path";
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { reportSignatures, type ReportData, type ReportRow } from "@/lib/report";
+import { termsOf } from "@/lib/terms";
 import { money, thaiDate, thaiDateLong } from "@/lib/thai-date";
 import { thaiBahtText } from "@/lib/thai-baht-text";
 import { thaiHyphenation } from "./thai-break";
@@ -22,16 +23,17 @@ function ensureFonts() {
   registered = true;
 }
 
+// "code" and "loc" are headed with the organisation's own words.
 // A4 portrait = 595.28pt wide; 28pt margins → 539pt of table.
 const COLS = [
   { key: "no", label: "ลำดับ", w: 26, align: "center" },
   { key: "img", label: "รูป", w: 46, align: "center" },
-  { key: "code", label: "เลขที่ใบเบิก", w: 76, align: "left" },
+  { key: "code", label: "", w: 76, align: "left" },
   { key: "name", label: "รายการ", w: 112, align: "left" },
   { key: "bm", label: "ยี่ห้อ / รุ่น", w: 68, align: "left" },
   { key: "date", label: "วันที่ได้มา", w: 50, align: "center" },
   { key: "price", label: "ราคา (บาท)", w: 56, align: "right" },
-  { key: "loc", label: "แผนก", w: 60, align: "left" },
+  { key: "loc", label: "", w: 60, align: "left" },
   { key: "status", label: "สถานะ", w: 45, align: "center" },
 ] as const;
 type ColKey = (typeof COLS)[number]["key"];
@@ -107,6 +109,7 @@ export function AssetReportPdf({
 }) {
   ensureFonts();
   const st = data.settings;
+  const t = termsOf(st);
   return (
     <Document title="บัญชีรายการครุภัณฑ์" author={st.organizationName} creator={st.systemName} language="th">
       {pages.map((rows, p) => (
@@ -125,7 +128,7 @@ export function AssetReportPdf({
             <View style={s.row} fixed>
               {COLS.map((c) => (
                 <View key={c.key} style={[s.th, { width: c.w }, c.key === "no" ? s.first : {}]}>
-                  <Text>{c.label}</Text>
+                  <Text>{c.key === "code" ? t.assetCode : c.key === "loc" ? t.section : c.label}</Text>
                 </View>
               ))}
             </View>

@@ -1,3 +1,4 @@
+import { getTerms } from "@/lib/settings";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
@@ -19,6 +20,7 @@ export default async function AssetsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const t = await getTerms();
   const user = await requireUser("asset:read");
   const f = parseFilters(await searchParams);
   const where = assetWhere(f, { user });
@@ -67,9 +69,9 @@ export default async function AssetsPage({
             <thead className="table-light">
               <tr>
                 <th style={{ width: 72 }}>รูป</th>
-                <th>เลขที่ใบเบิก / รายการ</th>
+                <th>{t.assetCode} / รายการ</th>
                 <th className="d-none d-xl-table-cell">ยี่ห้อ / รุ่น</th>
-                <th className="d-none d-md-table-cell">แผนก</th>
+                <th className="d-none d-md-table-cell">{t.section}</th>
                 <th className="d-none d-lg-table-cell text-end">ราคา</th>
                 <th>สถานะ</th>
               </tr>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { termsOf } from "@/lib/terms";
 import { siteUrl } from "@/lib/mail";
 import { getSettings } from "@/lib/settings";
 import { ContactInfo, LegalPage } from "@/components/legal/LegalPage";
@@ -14,6 +15,7 @@ export const metadata = { title: "นโยบายความเป็นส�
 
 export default async function PrivacyPage() {
   const s = await getSettings();
+  const t = termsOf(s);
   const org = s.organizationName;
   return (
     <LegalPage
@@ -56,7 +58,7 @@ export default async function PrivacyPage() {
                     <tr>
                       <td>เจ้าหน้าที่ผู้มีบัญชีผู้ใช้</td>
                       <td>
-                        ชื่อผู้ใช้ ยศ/คำนำหน้า ชื่อ-สกุล ตำแหน่ง แผนกที่สังกัด บทบาทสิทธิ์ อีเมลของหน่วยงาน · รหัสผ่าน
+                        ชื่อผู้ใช้ ยศ/คำนำหน้า ชื่อ-สกุล ตำแหน่ง {t.section}ที่สังกัด บทบาทสิทธิ์ อีเมลของหน่วยงาน · รหัสผ่าน
                         (เก็บเฉพาะค่าแฮช Argon2id ไม่สามารถถอดกลับได้) · ข้อมูลการยืนยันตัวตนหลายขั้นตอน (กุญแจลับ TOTP
                         เข้ารหัส AES-256-GCM, รหัส OTP ทางอีเมลเก็บเป็นค่าแฮชและหมดอายุใน 10 นาที) · วันเวลาเข้าสู่ระบบ
                         จำนวนครั้งที่ใส่รหัสผิด · ข้อมูลอุปกรณ์ที่เข้าสู่ระบบ (หมายเลข IP, User-Agent ของเบราว์เซอร์)
@@ -186,7 +188,7 @@ export default async function PrivacyPage() {
               {siteUrl().startsWith("https://") && <li>เข้ารหัสการรับส่งข้อมูลด้วย HTTPS (TLS) ทุกหน้า</li>}
               <li>แฮชรหัสผ่านด้วย Argon2id · จำกัดจำนวนครั้งการเข้าสู่ระบบ ล็อกบัญชีชั่วคราวเมื่อใส่รหัสผิดติดต่อกัน</li>
               <li>รองรับการยืนยันตัวตนหลายขั้นตอน (แอป Authenticator / รหัสทางอีเมล) และการเข้าสู่ระบบด้วยบัญชี Google ของหน่วยงาน</li>
-              <li>กำหนดสิทธิ์ตามบทบาทและแผนก (Least Privilege) และบันทึกการใช้งานทุกการกระทำที่สำคัญ</li>
+              <li>กำหนดสิทธิ์ตามบทบาทและ{t.section} (Least Privilege) และบันทึกการใช้งานทุกการกระทำที่สำคัญ</li>
               <li>ผู้ดูแลระบบยกเลิกเซสชันของผู้ใช้ได้ทันที · เปลี่ยน/ตั้งรหัสผ่านใหม่แล้วออกจากระบบทุกเครื่อง</li>
               <li>สำรองข้อมูลอย่างสม่ำเสมอ และจำกัดการเข้าถึงเครื่องให้บริการเฉพาะผู้ได้รับมอบหมาย</li>
             </ul>

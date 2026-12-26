@@ -1,10 +1,11 @@
+import { requirePortal } from "@/lib/portal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { assetSelect } from "@/lib/asset-query";
 import { viewerAssetScope } from "@/lib/scope";
-import { currentUser } from "@/lib/guard";
+import { termsOf } from "@/lib/terms";
 import { CONDITION_LABEL } from "@/lib/labels";
 import { money, thaiDate, thaiDateTime } from "@/lib/thai-date";
 import { AssetPhoto } from "@/components/assets/AssetPhoto";
@@ -14,22 +15,24 @@ export const metadata = { title: "รายละเอียดครุภั�
 
 export default async function PublicAssetDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [settings, viewer] = await Promise.all([getSettings(), currentUser()]);
+  const viewer = await requirePortal(null);
+  const settings = await getSettings();
+  const t = termsOf(settings);
   // Restricted categories exist only for signed-in staff within their scope
   // (e.g. scanning a QR label).
   const a = await prisma.asset.findFirst({
-    where: { AND: [{ id, deletedAt: null }, viewerAssetScope(viewer)] },
+    where: { AND: [{ id, deletedAt: null }, viewerAssetScope(viewer, settings)] },
     select: assetSelect(settings),
   });
   if (!a) notFound();
 
   const rows: [string, React.ReactNode][] = [
-    ["เลขที่ใบเบิก", <code key="c">{a.assetCode}</code>],
+    [t.assetCode, <code key="c">{a.assetCode}</code>],
     ["หมวดหมู่", `${a.category.icon} ${a.category.categoryName}`],
     ["ยี่ห้อ / รุ่น", [a.brand, a.model].filter(Boolean).join(" / ") || "-"],
     ...(settings.publicShowSerial === "true" ? [["หมายเลขเครื่อง (S/N)", a.serialNumber || "-"] as [string, string]] : []),
     ["หน่วยที่เบิก", a.requisitionUnit || "-"],
-    ["แผนกที่เบิก", [a.location.locationName, a.location.building, a.location.room].filter(Boolean).join(" · ")],
+    [`${t.section}ที่เบิก`, [a.location.locationName, a.location.building, a.location.room].filter(Boolean).join(" · ")],
     ...(settings.publicShowResponsible === "true" ? [["ผู้รับผิดชอบ", a.responsiblePerson || "-"] as [string, string]] : []),
     ["สภาพ", CONDITION_LABEL[a.condition]],
     ["วันที่ได้มา", thaiDate(a.acquisitionDate)],

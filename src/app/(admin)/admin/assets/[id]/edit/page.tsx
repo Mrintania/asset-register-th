@@ -25,6 +25,7 @@ export default async function EditAssetPage({ params }: { params: Promise<{ id: 
         value={{
           id: a.id,
           assetCode: a.assetCode,
+          requisitionNo: a.requisitionNo,
           assetName: a.assetName,
           categoryId: a.categoryId,
           requisitionUnit: a.requisitionUnit,

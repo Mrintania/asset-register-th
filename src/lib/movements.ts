@@ -1,6 +1,7 @@
 import "server-only";
 import type { AssetStatus, MovementAction, Prisma } from "@prisma/client";
 import { isSectionScoped } from "@/lib/rbac";
+import { DEFAULT_TERMS } from "@/lib/terms";
 import { assetScope, type ScopeUser } from "@/lib/scope";
 
 export class MovementRuleError extends Error {}
@@ -39,6 +40,8 @@ export interface MovementInput {
   /** The signed-in user; limits which assets and actions are allowed. Omitted only by seed/tests. */
   user?: ScopeUser;
   isDemo?: boolean;
+  /** The organisation's word for a section, for the messages below. */
+  sectionTerm?: string;
 }
 
 /**
@@ -46,6 +49,7 @@ export interface MovementInput {
  * the register's status/location can never disagree with its history.
  */
 export async function applyMovement(tx: Prisma.TransactionClient, m: MovementInput) {
+  const section = m.sectionTerm ?? DEFAULT_TERMS.section;
   const asset = await tx.asset.findFirst({
     where: { id: m.assetId, deletedAt: null, ...(m.user ? assetScope(m.user) : {}) },
     select: { id: true, assetCode: true, status: true, locationId: true, isDemo: true },
@@ -54,7 +58,7 @@ export async function applyMovement(tx: Prisma.TransactionClient, m: MovementInp
   if (!ALLOWED_FROM[m.action].includes(asset.status))
     throw new MovementRuleError(`ครุภัณฑ์สถานะปัจจุบันไม่สามารถทำรายการนี้ได้`);
   if (m.action === "TRANSFER" && !canTransfer(m.user))
-    throw new MovementRuleError("เจ้าหน้าที่แผนกย้ายครุภัณฑ์ไปแผนกอื่นไม่ได้ กรุณาติดต่อเจ้าหน้าที่พัสดุ");
+    throw new MovementRuleError(`เจ้าหน้าที่${section}ย้ายครุภัณฑ์ไป${section}อื่นไม่ได้ กรุณาติดต่อเจ้าหน้าที่พัสดุ`);
 
   // A section officer's return always lands back in their own section.
   let toLocationId = canTransfer(m.user) ? m.toLocationId : null;
@@ -62,8 +66,8 @@ export async function applyMovement(tx: Prisma.TransactionClient, m: MovementInp
 
   switch (m.action) {
     case "TRANSFER":
-      if (!toLocationId) throw new MovementRuleError("กรุณาเลือกแผนกปลายทาง");
-      if (toLocationId === asset.locationId) throw new MovementRuleError("แผนกปลายทางเป็นแผนกเดิม");
+      if (!toLocationId) throw new MovementRuleError(`กรุณาเลือก${section}ปลายทาง`);
+      if (toLocationId === asset.locationId) throw new MovementRuleError(`${section}ปลายทางเป็น${section}เดิม`);
       break;
     case "BORROW":
       if (!m.borrowerName) throw new MovementRuleError("กรุณาระบุชื่อผู้ยืม");

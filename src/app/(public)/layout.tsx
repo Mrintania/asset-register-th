@@ -1,5 +1,5 @@
 import { logoUrl } from "@/lib/storage-url";
-import { getSettings } from "@/lib/settings";
+import { flag, getSettings } from "@/lib/settings";
 import { currentUser } from "@/lib/guard";
 import { PublicNav } from "@/components/public/PublicNav";
 import { PublicFooter } from "@/components/public/PublicFooter";
@@ -12,9 +12,9 @@ export default async function PublicLayout({ children }: { children: React.React
   const logo = logoUrl(s.logoFile);
   return (
     <div className="d-flex flex-column min-vh-100">
-      <PublicNav logo={logo} systemName={s.systemName} orgName={s.organizationName} signedIn={!!user} />
+      <PublicNav logo={logo} systemName={s.systemName} orgName={s.organizationName} signedIn={!!user} portal={flag(s.publicPortal)} />
       <div className="flex-grow-1">{children}</div>
-      <PublicFooter logo={logo} systemName={s.systemName} orgName={s.organizationName} footerNote={s.footerNote} />
+      <PublicFooter logo={logo} systemName={s.systemName} orgName={s.organizationName} footerNote={s.footerNote} portal={flag(s.publicPortal)} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import type { Role } from "@prisma/client";
-import { getSettings } from "@/lib/settings";
+import { getSettings, getTerms } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
 import { logAudit } from "@/lib/audit";
@@ -35,7 +35,7 @@ async function profileData(p: z.infer<typeof profile>) {
   const role = p.role as Role;
   const sectionId = role === "SECTION" ? p.sectionId : null;
   if (sectionId && !(await prisma.assetLocation.count({ where: { id: sectionId } })))
-    throw new z.ZodError([{ code: "custom", path: ["sectionId"], message: "ไม่พบแผนกที่เลือก", input: "" }]);
+    throw new z.ZodError([{ code: "custom", path: ["sectionId"], message: `ไม่พบ${(await getTerms()).section}ที่เลือก`, input: "" }]);
   return { ...p, role, sectionId };
 }
 

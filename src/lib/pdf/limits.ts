@@ -8,5 +8,5 @@ export const PDF_MAX_ROWS = 800;
 export function pdfTooLargeMessage(total: number): string | null {
   if (total <= PDF_MAX_ROWS) return null;
   const n = (v: number) => v.toLocaleString("th-TH");
-  return `PDF สร้างได้ครั้งละไม่เกิน ${n(PDF_MAX_ROWS)} รายการ (เงื่อนไขนี้มี ${n(total)} รายการ) กรุณากรองตามแผนก หมวดหมู่ หรือสถานะให้แคบลง หรือใช้ CSV / พิมพ์จากเบราว์เซอร์`;
+  return `PDF สร้างได้ครั้งละไม่เกิน ${n(PDF_MAX_ROWS)} รายการ (เงื่อนไขนี้มี ${n(total)} รายการ) กรุณากรองให้แคบลง (เช่น ตามหมวดหมู่หรือสถานะ) หรือใช้ CSV / พิมพ์จากเบราว์เซอร์`;
 }

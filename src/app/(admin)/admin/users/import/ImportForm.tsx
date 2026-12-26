@@ -1,13 +1,15 @@
 "use client";
 
+import { useTerms } from "@/components/ui/TermsProvider";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { ROLE_LABEL } from "@/lib/labels";
+import { roleLabel } from "@/lib/terms";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { Role } from "@prisma/client";
 import { importUsersAction, type ImportResult } from "./actions";
 
 export function ImportForm({ mailReady }: { mailReady: boolean }) {
+  const t = useTerms();
   const [file, setFile] = useState<File | null>(null);
   const [invite, setInvite] = useState(mailReady);
   const [result, setResult] = useState<{ ok: boolean; message: string; data?: ImportResult } | null>(null);
@@ -131,7 +133,7 @@ export function ImportForm({ mailReady }: { mailReady: boolean }) {
                       <td>{r.name}</td>
                       <td className="text-break">{r.email}</td>
                       <td>
-                        {ROLE_LABEL[r.role as Role]}
+                        {roleLabel(r.role as Role, t)}
                         {r.section && <div className="text-secondary">{r.section}</div>}
                       </td>
                     </tr>

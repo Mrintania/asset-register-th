@@ -1,5 +1,6 @@
 "use server";
 
+import { getTerms } from "@/lib/settings";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import type { MovementAction } from "@prisma/client";
@@ -41,8 +42,10 @@ export async function recordMovement(fd: FormData): Promise<ActionResult<{ asset
     const user = await assertUser("asset:write");
     const d = schema.parse(formToObject(fd));
     const action = d.action as MovementAction;
+    const sectionTerm = (await getTerms()).section;
     const { movement, asset } = await prisma.$transaction((tx) =>
       applyMovement(tx, {
+        sectionTerm,
         assetId: d.assetId,
         action,
         toLocationId: d.toLocationId,

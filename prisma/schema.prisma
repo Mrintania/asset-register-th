@@ -227,9 +227,11 @@ enum AssetCondition {
 
 model Asset {
   id                String         @id @default(cuid())
-  // Shown in the UI as "เลขที่ใบเบิก" (requisition slip number).
+  // The item's own number. Labelled with Settings.termAssetCode.
   assetCode         String         @unique @db.VarChar(64)
   assetName         String         @db.VarChar(255)
+  // Requisition document; one document may cover many items, so not unique.
+  requisitionNo     String?        @db.VarChar(191)
   categoryId        String
   brand             String?        @db.VarChar(191)
   model             String?        @db.VarChar(191)
