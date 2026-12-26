@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
+import { logoUrl } from "@/lib/storage-url";
 import { getSettings } from "@/lib/settings";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
+import { LogoForm } from "./LogoForm";
 import { SettingsForm } from "./SettingsForm";
 import { clearDemoAction, createDemoAction } from "./actions";
 
@@ -19,6 +21,7 @@ export default async function SettingsPage() {
           <SettingsForm s={s} />
         </div>
         <div className="col-xl-4">
+          <LogoForm logo={logoUrl(s.logoFile)} custom={!!s.logoFile} />
           <div className="card border-warning">
             <div className="card-header fw-medium bg-warning-subtle">
               <i className="bi bi-database-gear me-2" />

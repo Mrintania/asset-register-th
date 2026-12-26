@@ -1,3 +1,4 @@
+import { logoUrl } from "@/lib/storage-url";
 import { getSettings } from "@/lib/settings";
 import { currentUser } from "@/lib/guard";
 import { PublicNav } from "@/components/public/PublicNav";
@@ -8,11 +9,12 @@ export const dynamic = "force-dynamic";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const [s, user] = await Promise.all([getSettings(), currentUser()]);
+  const logo = logoUrl(s.logoFile);
   return (
     <div className="d-flex flex-column min-vh-100">
-      <PublicNav orgName={s.organizationName} signedIn={!!user} />
+      <PublicNav logo={logo} systemName={s.systemName} orgName={s.organizationName} signedIn={!!user} />
       <div className="flex-grow-1">{children}</div>
-      <PublicFooter orgName={s.organizationName} footerNote={s.footerNote} />
+      <PublicFooter logo={logo} systemName={s.systemName} orgName={s.organizationName} footerNote={s.footerNote} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import type { Role } from "@prisma/client";
+import { getSettings } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
 import { logAudit } from "@/lib/audit";
@@ -49,10 +50,11 @@ async function mailPasswordLink(u: { id: string; username: string; displayName: 
   if (!u.email) throw new Error("no email");
   const link = await issuePasswordToken(u.id, invite ? "invite" : "reset");
   const google = googleConfigured() && u.email.endsWith(`@${allowedDomain()}`);
+  const brand = await getSettings();
   await sendMail(
     invite
-      ? inviteMail(u.email, u.displayName, u.username, link, INVITE_HOURS, google)
-      : resetPasswordMail(u.email, u.displayName, link, RESET_MINUTES),
+      ? inviteMail(brand, u.email, u.displayName, u.username, link, INVITE_HOURS, google)
+      : resetPasswordMail(brand, u.email, u.displayName, link, RESET_MINUTES),
   );
 }
 

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import Modal from "react-bootstrap/Modal";
 import Offcanvas from "react-bootstrap/Offcanvas";
 import type { Role } from "@prisma/client";
 import { can, type Capability } from "@/lib/rbac";
+import { OrgLogo } from "@/components/ui/OrgLogo";
 import { ROLE_LABEL } from "@/lib/labels";
 
 type NavItem = { href: string; label: string; icon: string; cap: Capability };
@@ -106,12 +106,14 @@ export function AdminShell({
   role,
   displayName,
   sectionName,
+  brandInfo,
   logout,
   children,
 }: {
   role: Role;
   displayName: string;
   sectionName: string | null;
+  brandInfo: { logo: string; systemName: string; orgName: string };
   logout: () => Promise<void>;
   children: React.ReactNode;
 }) {
@@ -122,10 +124,10 @@ export function AdminShell({
 
   const brand = (
     <Link href="/admin" className="admin-brand" onClick={() => setOpen(false)}>
-      <Image src="/logo.png" alt="ตรา รร.ส.สส." width={38} height={38} priority />
+      <OrgLogo src={brandInfo.logo} size={38} />
       <span className="lh-sm min-w-0">
-        <span className="d-block fw-medium text-truncate">ระบบครุภัณฑ์</span>
-        <small className="d-block text-truncate">กองการศึกษา รร.ส.สส.</small>
+        <span className="d-block fw-medium text-truncate">{brandInfo.systemName}</span>
+        <small className="d-block text-truncate">{brandInfo.orgName}</small>
       </span>
     </Link>
   );

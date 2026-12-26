@@ -1,6 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { assetStats } from "@/lib/stats";
+import { OrgLogo } from "@/components/ui/OrgLogo";
+import { logoUrl } from "@/lib/storage-url";
 import { getSettings } from "@/lib/settings";
 import { ASSET_STATUSES, STATUS_LABEL, STATUS_VARIANT } from "@/lib/labels";
 import { AdminPortalCard } from "@/components/public/AdminPortalCard";
@@ -36,7 +37,7 @@ export default async function Landing() {
           <div className="row g-4 g-xl-5 align-items-center">
             <div className="col-lg-7 text-center text-lg-start">
               <div className="hero-eyebrow mb-3">
-                <Image src="/logo.png" alt="" width={28} height={28} priority />
+                <OrgLogo src={logoUrl(settings.logoFile)} size={28} />
                 <span className="text-truncate">{settings.organizationName}</span>
               </div>
               <h1 id="hero-title" className="hero-title mb-3">

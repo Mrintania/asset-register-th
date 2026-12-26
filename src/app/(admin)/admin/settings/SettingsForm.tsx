@@ -18,8 +18,8 @@ export function SettingsForm({ s }: { s: Settings }) {
         <div className="card-body row gx-3">
           {text("systemName", "ชื่อระบบ", s)}
           {text("organizationName", "ชื่อหน่วยงาน", s)}
+          {text("organizationShort", "ชื่อย่อหน่วยงาน", s, { hint: "ใช้ในเมนูและแอป Authenticator — เว้นว่าง = ใช้ชื่อเต็ม" })}
           {text("fiscalYear", "ปีงบประมาณ (พ.ศ.) สำหรับหัวรายงาน", s, { hint: "เว้นว่าง = คำนวณจากวันที่ปัจจุบัน" })}
-          {text("logoUrl", "URL ตราหน่วย", s, { hint: "เช่น /logo.png (วางไฟล์ไว้ใน public/) — ไม่บังคับ" })}
           {text("address", "ที่อยู่", s)}
           {text("phone", "โทรศัพท์", s)}
           {text("contactEmail", "อีเมลติดต่อ (แสดงในหน้านโยบาย)", s)}

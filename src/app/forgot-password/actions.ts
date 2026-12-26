@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { getSettings } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import { fail, ok, type ActionResult } from "@/lib/action";
 import { logAudit } from "@/lib/audit";
@@ -34,7 +35,7 @@ export async function requestResetAction(fd: FormData): Promise<ActionResult> {
   });
   if (user?.isActive && user.email && !user.isDemo) {
     const link = await issuePasswordToken(user.id, "reset");
-    sendMailInBackground(resetPasswordMail(user.email, user.displayName, link, RESET_MINUTES), "reset link");
+    sendMailInBackground(resetPasswordMail(await getSettings(), user.email, user.displayName, link, RESET_MINUTES), "reset link");
     await logAudit({ action: "ขอตั้งรหัสผ่านใหม่", entityType: "AUTH", entityId: user.id, detail: { username: user.username }, actor: null });
   } else {
     await logAudit({

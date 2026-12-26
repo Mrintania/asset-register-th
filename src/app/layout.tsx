@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Mitr, Noto_Sans_Thai } from "next/font/google";
 import "@/styles/theme.scss";
 import "bootstrap-icons/font/bootstrap-icons.css";
+import { getSettings, SETTING_DEFAULTS } from "@/lib/settings";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { CookieNotice } from "@/components/public/CookieNotice";
 
@@ -18,11 +20,16 @@ const body = Noto_Sans_Thai({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: { default: "ระบบบริหารจัดการครุภัณฑ์", template: "%s | ระบบบริหารจัดการครุภัณฑ์" },
-  description: "ระบบบันทึก ตรวจสอบ ติดตาม และบริหารจัดการครุภัณฑ์ กองการศึกษา โรงเรียนทหารสื่อสาร",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  // Never at build time: there is no database there and the names would be baked in.
+  await connection();
+  const s = await getSettings().catch(() => SETTING_DEFAULTS);
+  return {
+    title: { default: s.systemName, template: `%s | ${s.systemName}` },
+    description: `ระบบบันทึก ตรวจสอบ ติดตาม และบริหารจัดการครุภัณฑ์ ${s.organizationName}`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#1d3f72", width: "device-width", initialScale: 1 };
 

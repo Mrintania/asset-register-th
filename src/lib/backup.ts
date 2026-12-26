@@ -9,7 +9,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { createGunzip, createGzip } from "node:zlib";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { sniffImage, STORED_NAME_RE, uploadDir } from "@/lib/storage";
+import { LOGO_NAME_RE, sniffImage, storedKind, STORED_NAME_RE, uploadDir } from "@/lib/storage";
 import { lines, readAll, readTar, TarFormatError, writeTar, type TarEntry, type TarSource } from "@/lib/tar";
 import { APP_VERSION } from "@/lib/version";
 
@@ -307,9 +307,9 @@ async function dumpTables(db: PrismaClient, staging: string): Promise<Record<str
   );
 }
 
-async function listPhotos(dir: string): Promise<string[]> {
+async function listFiles(dir: string, names: RegExp): Promise<string[]> {
   try {
-    return (await readdir(dir)).filter((n) => STORED_NAME_RE.test(n)).sort();
+    return (await readdir(dir)).filter((n) => names.test(n)).sort();
   } catch {
     return [];
   }
@@ -323,8 +323,10 @@ export async function createBackup(db: PrismaClient, opts: BackupOptions): Promi
   try {
     const counts = await dumpTables(db, staging);
     const migrations = await appliedMigrations(db);
-    const uploads = opts.includeFiles ? (opts.uploads ?? uploadDir()) : null;
-    const photos = uploads ? await listPhotos(uploads) : [];
+    const uploads = opts.uploads ?? (opts.includeFiles || process.env.UPLOAD_DIR ? uploadDir() : null);
+    const photos = uploads && opts.includeFiles ? await listFiles(uploads, STORED_NAME_RE) : [];
+    // The emblem is part of the settings, so it goes in even without photos.
+    const logos = uploads ? await listFiles(uploads, LOGO_NAME_RE) : [];
     const manifest: Manifest = {
       format: FORMAT,
       formatVersion: FORMAT_VERSION,
@@ -334,13 +336,13 @@ export async function createBackup(db: PrismaClient, opts: BackupOptions): Promi
       migrations,
       counts,
       files: photos.length,
-      includesFiles: !!uploads,
+      includesFiles: opts.includeFiles,
     };
 
     async function* entries(): AsyncGenerator<TarSource> {
       const m = Buffer.from(JSON.stringify(manifest, null, 2));
       yield { name: "manifest.json", size: m.length, body: () => [m] };
-      for (const p of photos) {
+      for (const p of [...logos, ...photos]) {
         // Read whole (photos are small) so a photo replaced mid-backup is
         // skipped instead of failing the archive.
         const buf = await readFile(path.join(uploads!, p)).catch(() => null);
@@ -453,7 +455,7 @@ function modelOf(entryName: string): BackupModel | null {
 
 function photoOf(entryName: string): string | null {
   const m = entryName.match(/^uploads\/(.+)$/);
-  return m && STORED_NAME_RE.test(m[1]) ? m[1] : null;
+  return m && storedKind(m[1]) ? m[1] : null;
 }
 
 /**
@@ -476,7 +478,7 @@ export async function verifyBackup(db: Pick<PrismaClient, "$queryRaw">, file: st
         if (photo) {
           if (lastModel >= 0) throw new BackupError("ลำดับข้อมูลในไฟล์สำรองไม่ถูกต้อง");
           const buf = await readAll(e.body, MAX_PHOTO_BYTES);
-          if (sniffImage(buf) !== "jpeg") throw new BackupError(`ไฟล์รูป ${photo} ในไฟล์สำรองไม่ถูกต้อง`);
+          if (sniffImage(buf) !== storedKind(photo)) throw new BackupError(`ไฟล์รูป ${photo} ในไฟล์สำรองไม่ถูกต้อง`);
           continue;
         }
         const model = modelOf(e.name);
