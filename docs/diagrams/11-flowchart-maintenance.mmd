@@ -1,0 +1,30 @@
+---
+title: Flowchart — ซ่อมบำรุง และการ sync สถานะครุภัณฑ์ (syncAssetRepairStatus)
+---
+flowchart TD
+    A([เริ่ม: แจ้งซ่อม /admin/maintenance/new]) --> B[/"เลือกครุภัณฑ์ · ประเภท PREVENTIVE / CORRECTIVE<br/>รายละเอียด · ผู้รับจ้าง · ค่าใช้จ่าย · วันที่ · สถานะงาน"/]
+    B --> C{"assertUser('asset:write')"}
+    C -- ไม่ผ่าน --> C1["Toast: ไม่มีสิทธิ์"] --> X([จบ])
+    C -- ผ่าน --> D
+
+    subgraph TX["prisma.$transaction"]
+        direction TB
+        D[("INSERT / UPDATE asset_maintenance")] --> S0[("โหลด asset")]
+        S0 --> S1{"สถานะ asset เป็น<br/>DISPOSED / LOST / BORROWED?"}
+        S1 -- ใช่ --> S9["ไม่เปลี่ยนสถานะ asset"]
+        S1 -- ไม่ --> S2{"มีงานซ่อมที่ยังเปิดอยู่<br/>PENDING / IN_PROGRESS?"}
+        S2 -- ใช่ --> S3["asset.status = IN_REPAIR"]
+        S2 -- ไม่ --> S4{"งานล่าสุด = UNREPAIRABLE?"}
+        S4 -- ใช่ --> S5["asset.status = DAMAGED<br/>condition = POOR"]
+        S4 -- ไม่ --> S6{"เดิมเป็น IN_REPAIR?"}
+        S6 -- ใช่ --> S7["asset.status = ACTIVE"]
+        S6 -- ไม่ --> S9
+    end
+
+    S3 & S5 & S7 & S9 --> AU[("Audit: บันทึกซ่อม / แก้ไขงานซ่อม")]
+    AU --> E([Toast สำเร็จ])
+
+    E --> F{"อัปเดตความคืบหน้า?"}
+    F -- "ใช่ (หน้า /admin/maintenance/id)" --> B
+    F -- ซ่อมไม่ได้ --> G["พิจารณา DISPOSE จำหน่าย<br/>ผ่านโมดูลย้าย/จำหน่าย"]
+    F -- เสร็จ --> H([ครุภัณฑ์กลับมาใช้งาน ACTIVE])

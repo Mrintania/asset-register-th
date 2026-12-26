@@ -1,0 +1,371 @@
+// Asset register. Based on docs/SRS.md §4.
+//
+// Migrations: `prisma migrate dev` locally, `prisma migrate deploy` on the
+// server. Never `prisma db push` against production.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users & access ──────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN // everything, incl. users, settings, demo data, audit log
+  STAFF // asset officer: CRUD assets/categories/locations/movements/maintenance
+  AUDITOR // read-only staff view + reports
+  SECTION // section officer: sees and manages ONLY the assets of User.sectionId
+}
+
+model User {
+  id                String    @id @default(cuid())
+  username          String    @unique @db.VarChar(64)
+  // Work e-mail: password-reset / invite links, e-mail OTP, and — when on
+  // GOOGLE_ALLOWED_DOMAIN — the Google account this user signs in with.
+  email             String?   @unique @db.VarChar(191)
+  displayName       String    @db.VarChar(191)
+  rank              String?   @db.VarChar(64) // ยศ
+  position          String?   @db.VarChar(191) // ตำแหน่ง
+  // Argon2id PHC string — see src/lib/password.ts
+  passwordHash      String    @db.VarChar(255)
+  role              Role      @default(STAFF)
+  isActive          Boolean   @default(true)
+  lastLoginAt       DateTime?
+  failedLogins      Int       @default(0)
+  lockedUntil       DateTime?
+  // Bumped on password reset / deactivation; sessions issued with an older
+  // value are rejected by src/lib/guard.ts (signs the user out everywhere).
+  sessionVersion    Int       @default(0)
+  // ─── MFA (src/lib/mfa.ts) ───
+  // TOTP secret, AES-256-GCM encrypted with a key derived from AUTH_SECRET.
+  // Set while enrolling; only counts once totpEnabledAt is set.
+  totpSecret        String?   @db.VarChar(255)
+  totpEnabledAt     DateTime?
+  // Last accepted 30-s time step — a code can't be replayed inside its window.
+  totpLastStep      Int?
+  emailOtpEnabledAt DateTime?
+  // SECTION users only: the one section (แผนก) whose assets they may see and
+  // manage. Null for every other role; a SECTION user without one sees nothing
+  // (src/lib/scope.ts).
+  sectionId         String?
+  // Demo accounts are created disabled with no usable password (src/lib/demo.ts).
+  isDemo            Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  section     AssetLocation?     @relation("SectionMembers", fields: [sectionId], references: [id], onDelete: SetNull)
+  movements   AssetMovement[]
+  maintenance AssetMaintenance[]
+  auditLogs   AuditLog[]
+  sessions    UserSession[]
+  challenges  LoginChallenge[]
+  codes       OneTimeCode[]
+  tokens      PasswordToken[]
+
+  @@index([sectionId])
+  @@index([isDemo])
+  @@map("users")
+}
+
+// One row per signed-in browser. The JWT carries the row id; src/lib/guard.ts
+// rejects a token whose row is gone or expired, so logout and "sign out
+// everywhere" take effect immediately instead of when the cookie expires.
+model UserSession {
+  id         String   @id @default(cuid())
+  userId     String
+  remember   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  // Remembered: slides forward on use. Not remembered: fixed at sign-in + 8 h.
+  expiresAt  DateTime
+  ip         String?  @db.VarChar(64)
+  userAgent  String?  @db.VarChar(255)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+// A sign-in in progress: the first factor (password or Google) passed. The
+// browser holds the random token in an httpOnly cookie; only its SHA-256 is
+// stored. Once every required factor is done the token is exchanged — once —
+// for a session by the Credentials provider (src/lib/auth.ts).
+model LoginChallenge {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique @db.Char(64)
+  userId      String
+  // "password" | "google"
+  method      String    @db.VarChar(16)
+  remember    Boolean   @default(true)
+  mfaRequired Boolean
+  mfaPassedAt DateTime?
+  // Wrong second-factor codes; the challenge is dropped at the limit.
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("login_challenges")
+}
+
+// Short numeric codes sent by e-mail (login second factor, enrolment check).
+model OneTimeCode {
+  id        String   @id @default(cuid())
+  userId    String
+  // "login:<challengeId>" | "enroll-email"
+  purpose   String   @db.VarChar(64)
+  // HMAC-SHA256(AUTH_SECRET, id + code)
+  codeHash  String   @db.Char(64)
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("one_time_codes")
+}
+
+// Single-use links e-mailed to a user: "reset" (forgot password, 30 min) or
+// "invite" (new account sets its first password, 72 h).
+model PasswordToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique @db.Char(64)
+  userId    String
+  purpose   String    @db.VarChar(16)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_tokens")
+}
+
+// ─── Settings (key/value) ────────────────────────────────────────────────────
+
+model AssetSetting {
+  key   String @id @db.VarChar(64)
+  value String @db.Text
+
+  @@map("asset_settings")
+}
+
+// ─── Master data ─────────────────────────────────────────────────────────────
+
+model AssetCategory {
+  id           String   @id @default(cuid())
+  code         String?  @db.VarChar(32)
+  categoryName String   @db.VarChar(191)
+  icon         String   @default("📦") @db.VarChar(16)
+  color        String   @default("#1f4e79") @db.VarChar(9)
+  note         String?  @db.Text
+  // false = restricted (e.g. ยุทโธปกรณ์ทางทหาร): its assets never appear on the
+  // public portal — list, detail, verify, stats or photos. Staff see them.
+  isPublic     Boolean  @default(true)
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assets Asset[]
+
+  @@index([isDemo])
+  @@map("asset_categories")
+}
+
+// Shown in the UI as "แผนก" (the department an asset was requisitioned for).
+// Its "ผู้ดูแลแผนก" are the SECTION users whose User.sectionId points here.
+model AssetLocation {
+  id           String   @id @default(cuid())
+  code         String?  @db.VarChar(32)
+  locationName String   @db.VarChar(191)
+  building     String?  @db.VarChar(191)
+  room         String?  @db.VarChar(191)
+  note         String?  @db.Text
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members       User[]          @relation("SectionMembers")
+  assets        Asset[]
+  movementsFrom AssetMovement[] @relation("MovementFrom")
+  movementsTo   AssetMovement[] @relation("MovementTo")
+
+  @@index([isDemo])
+  @@map("asset_locations")
+}
+
+// ─── Assets ──────────────────────────────────────────────────────────────────
+
+enum AssetStatus {
+  ACTIVE // ใช้งานปกติ
+  BORROWED // ยืมใช้งาน
+  IN_REPAIR // อยู่ระหว่างซ่อม
+  DAMAGED // ชำรุด
+  DISPOSED // จำหน่ายแล้ว
+  LOST // สูญหาย
+}
+
+enum AssetCondition {
+  EXCELLENT // ดีมาก
+  GOOD // ดี
+  FAIR // พอใช้
+  POOR // ชำรุด
+}
+
+model Asset {
+  id                String         @id @default(cuid())
+  // Shown in the UI as "เลขที่ใบเบิก" (requisition slip number).
+  assetCode         String         @unique @db.VarChar(64)
+  assetName         String         @db.VarChar(255)
+  categoryId        String
+  brand             String?        @db.VarChar(191)
+  model             String?        @db.VarChar(191)
+  serialNumber      String?        @db.VarChar(191)
+  acquisitionDate   DateTime?      @db.Date
+  fiscalYear        Int? // พ.ศ.
+  price             Decimal        @default(0) @db.Decimal(12, 2)
+  fundingSource     String?        @db.VarChar(191)
+  requisitionUnit   String?        @db.VarChar(191) // หน่วยที่เบิก
+  locationId        String // แผนกที่เบิก
+  responsiblePerson String?        @db.VarChar(191)
+  status            AssetStatus    @default(ACTIVE)
+  condition         AssetCondition @default(GOOD)
+  // File names inside UPLOAD_DIR; URLs are built at render time (/api/files/<name>)
+  imageFileName     String?        @db.VarChar(191)
+  thumbFileName     String?        @db.VarChar(191)
+  note              String?        @db.Text
+  verificationCode  String         @unique @db.VarChar(16)
+  isDemo            Boolean        @default(false)
+  // Soft delete — a government asset register keeps its history.
+  deletedAt         DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  category    AssetCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  location    AssetLocation      @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  movements   AssetMovement[]
+  maintenance AssetMaintenance[]
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([locationId])
+  @@index([isDemo])
+  @@index([deletedAt])
+  // /api/files looks up which asset owns a photo on every image request.
+  @@index([imageFileName])
+  @@index([thumbFileName])
+  @@map("assets")
+}
+
+enum MovementAction {
+  TRANSFER // การย้าย
+  BORROW // การยืม
+  RETURN // การคืน
+  DISPOSE // จำหน่าย
+  LOST // สูญหาย
+}
+
+model AssetMovement {
+  id             String         @id @default(cuid())
+  assetId        String
+  fromLocationId String?
+  toLocationId   String?
+  action         MovementAction
+  dateTime       DateTime
+  borrowerName   String?        @db.VarChar(191)
+  dueDate        DateTime?      @db.Date
+  returnedAt     DateTime?
+  // Snapshot of the actor's display name at the time (survives user rename/delete)
+  by             String         @db.VarChar(191)
+  byUserId       String?
+  note           String?        @db.Text
+  isDemo         Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+
+  asset        Asset          @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  fromLocation AssetLocation? @relation("MovementFrom", fields: [fromLocationId], references: [id], onDelete: SetNull)
+  toLocation   AssetLocation? @relation("MovementTo", fields: [toLocationId], references: [id], onDelete: SetNull)
+  byUser       User?          @relation(fields: [byUserId], references: [id], onDelete: SetNull)
+
+  @@index([assetId, dateTime])
+  @@index([action, returnedAt])
+  @@index([isDemo])
+  @@map("asset_movements")
+}
+
+enum MaintenanceType {
+  PREVENTIVE
+  CORRECTIVE
+}
+
+enum MaintenanceStatus {
+  PENDING // รอดำเนินการ
+  IN_PROGRESS // กำลังซ่อม
+  COMPLETED // ซ่อมเสร็จสิ้น
+  UNREPAIRABLE // ไม่สามารถซ่อมได้
+}
+
+model AssetMaintenance {
+  id        String            @id @default(cuid())
+  assetId   String
+  type      MaintenanceType   @default(CORRECTIVE)
+  detail    String            @db.Text
+  cost      Decimal           @default(0) @db.Decimal(12, 2)
+  vendor    String?           @db.VarChar(191)
+  startDate DateTime?         @db.Date
+  endDate   DateTime?         @db.Date
+  status    MaintenanceStatus @default(PENDING)
+  by        String            @db.VarChar(191)
+  byUserId  String?
+  note      String?           @db.Text
+  isDemo    Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  asset  Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  byUser User? @relation(fields: [byUserId], references: [id], onDelete: SetNull)
+
+  @@index([assetId])
+  @@index([status])
+  @@index([isDemo])
+  @@map("asset_maintenance")
+}
+
+// ─── Audit ───────────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  timestamp  DateTime @default(now())
+  // Thai label, e.g. "เพิ่มครุภัณฑ์", "แก้ไข", "ล้าง Demo", "เข้าสู่ระบบ"
+  action     String   @db.VarChar(64)
+  // ASSET, CATEGORY, LOCATION, MOVEMENT, MAINTENANCE, SETTINGS, USER, AUTH, REPORT, DEMO
+  entityType String   @db.VarChar(32)
+  entityId   String?  @db.VarChar(64)
+  detail     String?  @db.Text
+  // Display-name snapshot ("Public" for anonymous)
+  by         String   @db.VarChar(191)
+  userId     String?
+  ip         String?  @db.VarChar(64)
+  userAgent  String?  @db.VarChar(255)
+  isDemo     Boolean  @default(false)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([timestamp])
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@map("audit_logs")
+}

@@ -1,0 +1,46 @@
+---
+title: Use Case & สิทธิ์ตามบทบาท (RBAC — src/lib/rbac.ts)
+---
+flowchart LR
+    PUBLIC(["👤 บุคคลทั่วไป"])
+    AUDITOR(["🔍 ผู้ตรวจสอบ<br/>AUDITOR"])
+    STAFF(["📦 เจ้าหน้าที่พัสดุ<br/>STAFF"])
+    ADMIN(["🛡️ ผู้ดูแลระบบ<br/>ADMIN"])
+
+    subgraph PublicPortal["Public Portal (read-only, ไม่ต้อง login)"]
+        UC1(["ค้นหา / กรองครุภัณฑ์"])
+        UC2(["ดูรายละเอียด + รูป"])
+        UC3(["ตรวจสอบด้วยรหัส / QR / เลขที่ใบเบิก"])
+        UC4(["ดูสถิติภาพรวม"])
+    end
+
+    subgraph Read["asset:read"]
+        UC10(["เข้าสู่ระบบ / ออกจากระบบ"])
+        UC11(["ดูแดชบอร์ด"])
+        UC12(["ดูครุภัณฑ์ทุกฟิลด์ (รวมหมวดจำกัด)"])
+        UC13(["ออกรายงาน PDF / CSV / พิมพ์"])
+        UC14(["พิมพ์ป้าย QR"])
+    end
+
+    subgraph Write["asset:write + master:write"]
+        UC20(["เพิ่ม / แก้ไขครุภัณฑ์ + ถ่ายรูป"])
+        UC21(["ย้าย / ยืม / คืน / จำหน่าย / สูญหาย"])
+        UC22(["บันทึกซ่อมบำรุง"])
+        UC23(["จัดการหมวดหมู่ / แผนก"])
+    end
+
+    subgraph AdminOnly["ADMIN เท่านั้น"]
+        UC30(["ลบครุภัณฑ์ (soft delete)<br/>asset:delete"])
+        UC31(["จัดการผู้ใช้ · reset รหัส · ปลดล็อก<br/>user:manage"])
+        UC32(["ตั้งค่าระบบ / การแสดงผลสาธารณะ<br/>settings:write"])
+        UC33(["สร้าง / ล้างข้อมูล Demo<br/>demo:manage"])
+        UC34(["ดู Audit Log<br/>audit:read"])
+    end
+
+    PUBLIC --- UC1 & UC2 & UC3 & UC4
+    AUDITOR --- UC10 & UC11 & UC12 & UC13 & UC14
+    STAFF --- UC10 & UC11 & UC12 & UC13 & UC14
+    STAFF --- UC20 & UC21 & UC22 & UC23
+    ADMIN --- Read
+    ADMIN --- Write
+    ADMIN --- UC30 & UC31 & UC32 & UC33 & UC34

@@ -1,0 +1,872 @@
+// Bootstrap 5.3 theme — "Modern Government" look for กองการศึกษา รร.ส.สส.
+// Fonts come from next/font CSS variables set on <html> (src/app/layout.tsx).
+
+$primary: #1d3f72;
+$secondary: #5b6b82;
+$success: #1f8a5b;
+$info: #2c7fb8;
+$warning: #d99a1e;
+$danger: #c0392b;
+$dark: #1b2433;
+$light: #f3f6fa;
+
+$body-bg: #f5f7fb;
+$body-color: #1f2a3a;
+$font-family-base: var(--font-body), "Noto Sans Thai", system-ui, sans-serif;
+$headings-font-family: var(--font-heading), "Mitr", var(--font-body), sans-serif;
+$headings-font-weight: 500;
+$line-height-base: 1.6;
+
+$border-radius: 0.6rem;
+$border-radius-sm: 0.45rem;
+$border-radius-lg: 0.9rem;
+$card-border-color: rgba(29, 63, 114, 0.08);
+$card-cap-bg: #fff;
+$box-shadow-sm: 0 1px 3px rgba(16, 32, 64, 0.06), 0 1px 2px rgba(16, 32, 64, 0.04);
+$box-shadow: 0 6px 20px rgba(16, 32, 64, 0.08);
+$input-btn-focus-color-opacity: 0.2;
+$table-cell-padding-y: 0.6rem;
+$enable-shadows: false;
+
+@import "bootstrap/scss/bootstrap";
+
+// ─── App-level tweaks ────────────────────────────────────────────────────────
+
+.card {
+  box-shadow: $box-shadow-sm;
+}
+
+.hero-gradient {
+  background:
+    radial-gradient(1200px 400px at 10% -10%, rgba(255, 255, 255, 0.18), transparent 60%),
+    linear-gradient(135deg, #16325c 0%, #1d3f72 45%, #2c5a96 100%);
+  color: #fff;
+}
+
+.portal-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: $box-shadow;
+  }
+  .portal-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: $border-radius;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .portal-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+  }
+}
+// Landing portal cards: accent strip on top, CTA arrow nudges on hover.
+@each $name, $color in (success: $success, primary: $primary) {
+  .portal-card-#{$name} {
+    border: 1px solid $card-border-color;
+    border-top: 4px solid $color;
+    &:hover,
+    &:focus-visible {
+      border-color: rgba($color, 0.35);
+      border-top-color: $color;
+    }
+  }
+}
+.portal-card .portal-cta .bi {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+.portal-card:hover .portal-cta .bi {
+  transform: translateX(3px);
+}
+
+// ─── Public navbar / footer ──────────────────────────────────────────────────
+.public-nav {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid $card-border-color;
+}
+.public-nav-link {
+  border-radius: 999px;
+  padding-inline: 0.75rem !important;
+  color: $secondary;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  &:hover {
+    background: $light;
+    color: $primary;
+  }
+  &.active {
+    background: rgba($primary, 0.08);
+    color: $primary;
+    font-weight: 500;
+  }
+}
+.public-footer {
+  background: #13294b;
+  color: rgba(255, 255, 255, 0.6);
+}
+.public-footer-heading {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  margin-bottom: 0.75rem;
+}
+.public-footer-link {
+  color: rgba(255, 255, 255, 0.6);
+  text-decoration: none;
+  &:hover {
+    color: #fff;
+  }
+}
+.public-footer-version {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-weight: 400;
+  padding: 0.45rem 0.8rem;
+}
+.public-footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+// ─── Landing hero ────────────────────────────────────────────────────────────
+.hero-landing {
+  position: relative;
+  padding-bottom: 5.5rem;
+  overflow: hidden;
+  // Faint dot grid over the gradient.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    pointer-events: none;
+  }
+  // Warm glow behind the verify panel.
+  &::after {
+    content: "";
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    right: -120px;
+    top: -140px;
+    background: radial-gradient(circle, rgba($warning, 0.22), transparent 65%);
+    pointer-events: none;
+  }
+  > .container {
+    position: relative;
+    z-index: 1;
+  }
+}
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.3rem 0.9rem 0.3rem 0.35rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.hero-title {
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.hero-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 580px;
+  padding: 0.45rem 0.45rem 0.45rem 1.1rem;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(8, 20, 45, 0.25);
+  .form-control {
+    padding-left: 0.25rem;
+    min-width: 0;
+  }
+  .btn {
+    border-radius: 999px;
+  }
+  &:focus-within {
+    outline: 3px solid rgba($warning, 0.5);
+  }
+}
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: #fff;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background-color 0.15s ease;
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  }
+}
+.hero-verify {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: $border-radius-lg * 1.4;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 20px 50px rgba(8, 20, 45, 0.25);
+  .form-control {
+    background: rgba(255, 255, 255, 0.95);
+  }
+}
+.hero-verify-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: $border-radius;
+  background: rgba($warning, 0.2);
+  color: #f5cd73;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
+.hero-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.55);
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+  }
+}
+.landing-overlap {
+  margin-top: -3.5rem;
+  position: relative;
+  z-index: 2;
+}
+
+// ─── Landing KPIs / overview / steps ─────────────────────────────────────────
+.kpi-card {
+  border: 1px solid $card-border-color;
+  box-shadow: $box-shadow;
+  transition: transform 0.15s ease;
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-2px);
+  }
+}
+.kpi-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: $border-radius;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+.kpi-value {
+  font-family: $headings-font-family;
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.status-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: $light;
+  gap: 2px;
+  > span {
+    min-width: 4px;
+  }
+}
+.status-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0.6rem 0.8rem;
+  border-radius: $border-radius-sm;
+  border: 1px solid $card-border-color;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  &:hover,
+  &:focus-visible {
+    background: $light;
+    border-color: rgba($primary, 0.2);
+  }
+}
+.status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.step-card {
+  padding: 1.5rem;
+  border-radius: $border-radius-lg;
+  background: #fff;
+  border: 1px dashed rgba($primary, 0.18);
+}
+.step-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: $primary;
+  color: #fff;
+  font-family: $headings-font-family;
+  font-weight: 500;
+}
+
+.stat-card {
+  border: 1px solid $card-border-color;
+  .stat-value {
+    font-family: $headings-font-family;
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: $border-radius;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+  .stat-more {
+    color: $primary;
+    .bi {
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+  }
+}
+.stat-link .stat-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.stat-link:hover .stat-card,
+.stat-link:focus-visible .stat-card {
+  transform: translateY(-2px);
+  box-shadow: $box-shadow;
+  .stat-more .bi {
+    transform: translateX(3px);
+  }
+}
+
+.asset-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: $border-radius-sm;
+  flex-shrink: 0;
+}
+.asset-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: $border-radius-sm;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
+.asset-hero-img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: $border-radius;
+  cursor: zoom-in;
+}
+.asset-hero-avatar {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 360px;
+  border-radius: $border-radius;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 5rem;
+}
+
+// ─── Admin shell ─────────────────────────────────────────────────────────────
+$sidebar-bg: #13294b;
+$sidebar-fg: rgba(255, 255, 255, 0.68);
+
+.admin-shell {
+  min-height: 100vh;
+}
+.admin-sidebar,
+.admin-offcanvas {
+  background: $sidebar-bg;
+  color: $sidebar-fg;
+}
+.admin-sidebar {
+  width: 264px;
+  flex-shrink: 0;
+  // Thin, dark scrollbar for long menus.
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.admin-sidebar-brand {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 0.5rem;
+}
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  text-decoration: none;
+  color: #fff;
+  font-family: $headings-font-family;
+  small {
+    font-family: $font-family-base;
+    color: $sidebar-fg;
+    font-size: 0.72rem;
+  }
+}
+// The mobile top bar shows the same brand on white.
+.admin-topbar .admin-brand {
+  color: $body-color;
+  small {
+    color: $secondary;
+  }
+}
+.admin-nav-group + .admin-nav-group {
+  margin-top: 1rem;
+}
+.admin-nav-heading {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+  padding: 0.25rem 0.75rem;
+}
+.admin-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  margin-block: 2px;
+  border-radius: $border-radius-sm;
+  color: $sidebar-fg;
+  text-decoration: none;
+  font-size: 0.92rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  .bi {
+    font-size: 1.05rem;
+    width: 1.1rem;
+    text-align: center;
+  }
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+  }
+  &.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-weight: 500;
+    &::before {
+      content: "";
+      position: absolute;
+      left: -0.75rem;
+      top: 0.45rem;
+      bottom: 0.45rem;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: $warning;
+    }
+    .bi {
+      color: #f5cd73;
+    }
+  }
+}
+.admin-userbox {
+  padding: 0.75rem;
+  border-radius: $border-radius;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.admin-userbox-role {
+  font-size: 0.75rem;
+  color: $sidebar-fg;
+}
+.admin-userbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: $border-radius-sm;
+  background: rgba(255, 255, 255, 0.08);
+  color: $sidebar-fg;
+  font-size: 0.8rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+}
+.admin-userbox-logout:hover,
+.admin-userbox-logout:focus-visible {
+  background: rgba($danger, 0.85);
+}
+.admin-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, $warning, #e9b949);
+  color: $sidebar-bg;
+  font-family: $headings-font-family;
+  font-weight: 500;
+}
+.admin-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.6rem 1rem;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid $card-border-color;
+  @include media-breakpoint-up(md) {
+    padding-inline: 1.5rem;
+  }
+}
+.admin-search {
+  align-items: center;
+  gap: 0.5rem;
+  width: 280px;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: $light;
+  border: 1px solid transparent;
+  color: $secondary;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  input {
+    border: 0;
+    background: transparent;
+    outline: 0;
+    min-width: 0;
+    flex: 1;
+    font-size: 0.9rem;
+    color: $body-color;
+  }
+  &:focus-within {
+    background: #fff;
+    border-color: rgba($primary, 0.35);
+    box-shadow: 0 0 0 0.2rem rgba($primary, 0.12);
+  }
+}
+.admin-content {
+  max-width: 1400px;
+}
+.admin-footer {
+  border-top: 1px solid $card-border-color;
+}
+
+// ─── Admin pages: shared building blocks ─────────────────────────────────────
+.page-header-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: $border-radius;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.4rem;
+  color: #fff;
+  background: linear-gradient(135deg, $primary, #2c5a96);
+  box-shadow: 0 6px 14px rgba($primary, 0.25);
+}
+.admin-shell {
+  .card {
+    border: 1px solid $card-border-color;
+  }
+  .card-header {
+    background: transparent;
+    border-bottom-color: $card-border-color;
+    padding: 0.85rem 1.25rem;
+    font-family: $headings-font-family;
+    font-weight: 500;
+  }
+  .card-footer {
+    background: transparent;
+    border-top-color: $card-border-color;
+  }
+  // Tables: quiet uppercase-ish header, roomy rows, soft hover.
+  .table {
+    --bs-table-hover-bg: #{rgba($primary, 0.035)};
+    > thead.table-light > tr > th,
+    > thead.table-light > tr > td {
+      --bs-table-bg: #{$light};
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: $secondary;
+      letter-spacing: 0.02em;
+      border-bottom-color: $card-border-color;
+      white-space: nowrap;
+    }
+    > :not(caption) > * > * {
+      border-bottom-color: rgba($primary, 0.06);
+    }
+    > tbody > tr:last-child > * {
+      border-bottom: 0;
+    }
+  }
+  .card > .table-responsive,
+  .card > .table-responsive > .table {
+    border-radius: inherit;
+  }
+  .card > .table-responsive > .table > thead > tr:first-child > :first-child {
+    border-top-left-radius: calc(#{$border-radius} - 1px);
+  }
+  .card > .table-responsive > .table > thead > tr:first-child > :last-child {
+    border-top-right-radius: calc(#{$border-radius} - 1px);
+  }
+  // Filter bars (GET forms above lists).
+  form.filters {
+    background: #fff;
+    .form-label {
+      color: $secondary;
+    }
+  }
+  .list-group-item {
+    border-color: rgba($primary, 0.06);
+  }
+  .pagination {
+    --bs-pagination-border-radius: 999px;
+    gap: 0.25rem;
+    .page-link {
+      border-radius: 999px !important;
+      min-width: 2rem;
+      text-align: center;
+    }
+  }
+  .nav-tabs .nav-link {
+    font-weight: 500;
+  }
+}
+
+// ─── Dashboard ───────────────────────────────────────────────────────────────
+.dash-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: $border-radius-lg;
+  padding: 1.5rem;
+  @include media-breakpoint-up(md) {
+    padding: 1.75rem 2rem;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    width: 360px;
+    height: 360px;
+    right: -100px;
+    top: -160px;
+    background: radial-gradient(circle, rgba($warning, 0.25), transparent 65%);
+    pointer-events: none;
+  }
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+.dash-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  color: #fff;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background-color 0.15s ease;
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+  }
+}
+.dash-list-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid rgba($primary, 0.06);
+  transition: background-color 0.15s ease;
+  &:last-child {
+    border-bottom: 0;
+  }
+  &:hover,
+  &:focus-visible {
+    background: rgba($primary, 0.035);
+  }
+}
+.dash-empty {
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: $secondary;
+  .bi {
+    display: block;
+    font-size: 1.75rem;
+    margin-bottom: 0.25rem;
+  }
+}
+.cat-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: $light;
+  overflow: hidden;
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+  }
+}
+
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(1px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.verify-badge {
+  font-size: 3rem;
+}
+
+// Camera QR scanner (components/assets/QrScanButton.tsx)
+.qr-scan-frame {
+  aspect-ratio: 3 / 4;
+  max-height: 70vh;
+  margin-inline: auto;
+}
+.qr-scan-target {
+  position: absolute;
+  inset: 20%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+// Tables: never sticky (SRS §6) — long lists scroll naturally on phones.
+.table-responsive > .table {
+  margin-bottom: 0;
+}
+.table td,
+.table th {
+  vertical-align: middle;
+}
+
+// ─── Print (A4 portrait) — SRS §5.5.3 ───────────────────────────────────────
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+@media print {
+  body {
+    background: #fff !important;
+    font-size: 11pt;
+  }
+  .admin-sidebar,
+  .navbar,
+  .btn,
+  form.filters,
+  .modal,
+  .toast-container,
+  .no-print {
+    display: none !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  .print-table {
+    width: 100%;
+    font-size: 10pt;
+    th,
+    td {
+      word-break: break-word;
+    }
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+}
+
+@media print {
+  .admin-shell main > div {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .admin-shell .card {
+    border: 0 !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .print-table thead {
+    display: table-header-group; // repeat header on every page
+  }
+  .label-sheet {
+    padding: 0 !important;
+  }
+  footer {
+    display: none !important;
+  }
+}
+
+// Bootstrap has no min-width utility; flex children need it for .text-truncate.
+.min-w-0 {
+  min-width: 0 !important;
+}

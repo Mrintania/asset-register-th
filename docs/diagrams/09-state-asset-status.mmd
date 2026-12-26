@@ -1,0 +1,45 @@
+---
+title: State Diagram — สถานะครุภัณฑ์ (AssetStatus) ตามกฎใน movements.ts / maintenance.ts
+---
+stateDiagram-v2
+    direction LR
+    [*] --> ACTIVE: เพิ่มครุภัณฑ์
+
+    ACTIVE: ใช้งานปกติ (ACTIVE)
+    BORROWED: ยืมใช้งาน (BORROWED)
+    IN_REPAIR: อยู่ระหว่างซ่อม (IN_REPAIR)
+    DAMAGED: ชำรุด (DAMAGED)
+    DISPOSED: จำหน่ายแล้ว (DISPOSED)
+    LOST: สูญหาย (LOST)
+
+    ACTIVE --> ACTIVE: TRANSFER ย้ายแผนก
+    ACTIVE --> BORROWED: BORROW ยืม (ระบุผู้ยืม/กำหนดคืน)
+    BORROWED --> ACTIVE: RETURN คืน (ปิดรายการยืม returnedAt)
+
+    ACTIVE --> IN_REPAIR: เปิดงานซ่อม PENDING/IN_PROGRESS
+    DAMAGED --> IN_REPAIR: เปิดงานซ่อม
+    IN_REPAIR --> ACTIVE: งานซ่อมปิดครบ COMPLETED
+    IN_REPAIR --> DAMAGED: งานล่าสุด UNREPAIRABLE (condition = POOR)
+    IN_REPAIR --> IN_REPAIR: TRANSFER ย้ายแผนก
+    DAMAGED --> DAMAGED: TRANSFER ย้ายแผนก
+
+    ACTIVE --> DISPOSED: DISPOSE จำหน่าย
+    DAMAGED --> DISPOSED: DISPOSE
+    IN_REPAIR --> DISPOSED: DISPOSE
+    LOST --> DISPOSED: DISPOSE (ตัดจำหน่ายของหาย)
+
+    ACTIVE --> LOST: LOST สูญหาย
+    BORROWED --> LOST: LOST
+    DAMAGED --> LOST: LOST
+    IN_REPAIR --> LOST: LOST
+
+    DISPOSED --> [*]
+
+    note right of DISPOSED
+        สถานะสุดท้าย ไม่มี action ใดทำต่อได้
+        หน้า /verify แสดงคำเตือนสีเหลือง
+    end note
+    note left of BORROWED
+        งานซ่อมไม่เปลี่ยนสถานะ
+        ขณะ BORROWED / DISPOSED / LOST
+    end note

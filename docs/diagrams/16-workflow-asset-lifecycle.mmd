@@ -1,0 +1,50 @@
+---
+title: Business Workflow — วงจรชีวิตครุภัณฑ์ (Swimlane)
+---
+flowchart LR
+    subgraph L1["🛡️ ผู้ดูแลระบบ (ADMIN)"]
+        direction TB
+        a1["ตั้งค่าระบบ<br/>ชื่อหน่วย · ผู้ลงนาม · การแสดงผลสาธารณะ"]
+        a2["สร้างบัญชีผู้ใช้ + กำหนดบทบาท"]
+        a9["ตรวจ Audit Log"]
+    end
+
+    subgraph L2["📦 เจ้าหน้าที่พัสดุ (STAFF)"]
+        direction TB
+        s1["ตั้งหมวดหมู่ / แผนก"]
+        s2["รับครุภัณฑ์ตามใบเบิก<br/>บันทึก + ถ่ายรูป"]
+        s3["พิมพ์ป้าย QR ติดตัวครุภัณฑ์"]
+        s4["ย้ายแผนก / ให้ยืม / รับคืน"]
+        s5["แจ้งซ่อม · ติดตามงานซ่อม"]
+        s6["จำหน่าย / แจ้งสูญหาย"]
+    end
+
+    subgraph L3["⚙️ ระบบ edu-asset"]
+        direction TB
+        y1["สร้าง verificationCode อัตโนมัติ<br/>status = ACTIVE"]
+        y2["ปรับ status / แผนกอัตโนมัติ<br/>ใน transaction เดียว"]
+        y3["แจ้งเตือนยืมเกินกำหนดบนแดชบอร์ด"]
+        y4["บันทึก Audit ทุกการกระทำ"]
+    end
+
+    subgraph L4["🔍 ผู้ตรวจสอบ (AUDITOR)"]
+        direction TB
+        u1["ตรวจนับ / ออกรายงาน PDF · CSV<br/>ลงนาม 3 ตำแหน่ง"]
+    end
+
+    subgraph L5["👤 บุคคลทั่วไป"]
+        direction TB
+        p1["สแกน QR → ยืนยันว่าอยู่ในทะเบียน"]
+        p2["ค้นหาครุภัณฑ์บน Public Portal"]
+    end
+
+    a1 --> a2 --> s1 --> s2 --> y1 --> s3
+    s3 --> p1
+    s3 --> s4 --> y2
+    s3 --> s5 --> y2
+    y2 --> y3
+    y2 --> s6
+    s6 --> u1
+    y1 & y2 --> y4 --> a9
+    y1 --> p2
+    s3 --> u1

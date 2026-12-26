@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: edu_asset_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      TEST_DATABASE_URL: mysql://root:ci@127.0.0.1:3306/edu_asset_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Fail on known high/critical vulnerabilities in what ships to production.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx prisma generate
+      - run: npm run type-check
+      - run: npm run lint
+      - name: Migrate test database
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      # The server migrates with a separate Prisma CLI install. PR runs never
+      # reach deploy.yml, so build it the same way here and migrate an empty database.
+      - name: Check the server's Prisma CLI bundle
+        run: |
+          set -euo pipefail
+          B="$RUNNER_TEMP/bundle"
+          mkdir -p "$B/prisma"
+          cp -a prisma/schema.prisma prisma/migrations "$B/prisma/"
+          node scripts/migrate-bundle.mjs "$B/migrate"
+          cd "$B/migrate"
+          npm audit --audit-level=high
+          ./node_modules/.bin/prisma --version
+          ./node_modules/.bin/prisma validate --schema ../prisma/schema.prisma
+          ./node_modules/.bin/prisma migrate deploy --schema ../prisma/schema.prisma
+        env:
+          DATABASE_URL: mysql://root:ci@127.0.0.1:3306/edu_asset_bundle_check
+      - run: npm test
+      - run: npm run build

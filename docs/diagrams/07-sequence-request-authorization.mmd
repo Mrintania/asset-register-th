@@ -1,0 +1,44 @@
+---
+title: Sequence — การตรวจสิทธิ์ทุก request ฝั่ง Admin (proxy.ts → guard.ts)
+---
+sequenceDiagram
+    autonumber
+    actor U as เจ้าหน้าที่ (Browser)
+    participant NX as Nginx
+    participant PX as proxy.ts<br/>(matcher /admin/*)
+    participant PG as Server Component<br/>requireUser(cap)
+    participant SA as Server Action<br/>assertUser(cap)
+    participant AU as Auth.js (JWT)
+    participant DB as MySQL
+
+    U->>NX: GET /admin/assets (cookie)
+    NX->>PX: proxy_pass
+    PX->>AU: auth() ถอด JWT
+    alt ไม่มี session
+        PX-->>U: 302 → /login
+    else มี session
+        PX->>PG: NextResponse.next()
+        PG->>AU: auth() → uid, sessionVersion
+        PG->>DB: SELECT role, isActive, sessionVersion FROM users
+        alt user ไม่พบ / ถูกระงับ / sessionVersion ไม่ตรง
+            PG-->>U: redirect /login (session ตาย)
+        else role ไม่มี capability
+            PG-->>U: redirect /admin/forbidden
+        else ผ่าน
+            PG->>DB: query ข้อมูลหน้า
+            PG-->>U: HTML (RSC)
+        end
+    end
+
+    Note over U,SA: เมื่อกดบันทึกฟอร์ม
+    U->>SA: POST Server Action (FormData)
+    SA->>AU: auth()
+    SA->>DB: โหลด user ล่าสุดจาก DB (role ปัจจุบัน)
+    alt ไม่มีสิทธิ์
+        SA-->>U: { ok:false, "ไม่มีสิทธิ์ดำเนินการ" } → Toast
+    else มีสิทธิ์
+        SA->>SA: zod validate
+        SA->>DB: เขียนข้อมูล (transaction)
+        SA->>DB: INSERT audit_logs (ip, userAgent)
+        SA-->>U: { ok:true, message } → Toast + revalidatePath
+    end

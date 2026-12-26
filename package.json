@@ -1,0 +1,58 @@
+{
+  "name": "asset-register-th",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "type-check": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node --env-file=.env scripts/seed.mjs",
+    "db:generate": "prisma generate",
+    "demo": "tsx --conditions=react-server scripts/demo.mts",
+    "test:db": "mysql -uroot -e \"DROP DATABASE IF EXISTS edu_asset_test; CREATE DATABASE edu_asset_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\" && DATABASE_URL=mysql://root@localhost:3306/edu_asset_test prisma migrate deploy && TEST_DATABASE_URL=mysql://root@localhost:3306/edu_asset_test vitest run"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "@prisma/client": "^6.19.3",
+    "@react-pdf/renderer": "4.9.0",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "jsqr": "1.4.0",
+    "next": "16.4.6",
+    "next-auth": "^5.0.0-beta.32",
+    "nodemailer": "^10.6.1",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-bootstrap": "^2.10.10",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "prisma": "^6.19.3",
+    "sass": "^1.108.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.1",
+    "nodemailer": "$nodemailer"
+  }
+}

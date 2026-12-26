@@ -1,0 +1,69 @@
+---
+title: Data Flow Diagram — Level 1
+---
+flowchart TB
+    PUBLIC["บุคคลทั่วไป"]
+    STAFFX["เจ้าหน้าที่<br/>ADMIN / STAFF / AUDITOR"]
+
+    P1(("1.0<br/>ยืนยันตัวตน<br/>& สิทธิ์"))
+    P2(("2.0<br/>จัดการ<br/>ข้อมูลหลัก"))
+    P3(("3.0<br/>จัดการ<br/>ครุภัณฑ์ + รูป"))
+    P4(("4.0<br/>ย้าย/ยืม/คืน<br/>จำหน่าย/สูญหาย"))
+    P5(("5.0<br/>ซ่อมบำรุง"))
+    P6(("6.0<br/>ค้นหา & ตรวจสอบ<br/>(Public)"))
+    P7(("7.0<br/>รายงาน<br/>PDF/CSV/QR"))
+    P8(("8.0<br/>ตั้งค่า & ผู้ใช้<br/>& Demo"))
+
+    D1[("D1 users")]
+    D2[("D2 asset_categories<br/>asset_locations")]
+    D3[("D3 assets")]
+    D4[("D4 asset_movements")]
+    D5[("D5 asset_maintenance")]
+    D6[("D6 asset_settings")]
+    D7[("D7 audit_logs")]
+    D8[["D8 uploads/ (ไฟล์รูป)"]]
+
+    STAFFX -->|"username / password"| P1
+    P1 <-->|"อ่าน hash · อัปเดต failedLogins, lockedUntil"| D1
+    P1 -->|"JWT session cookie"| STAFFX
+    P1 -->|"เข้า/ออกระบบ, ล้มเหลว"| D7
+
+    STAFFX -->|"หมวด · แผนก"| P2
+    P2 <--> D2
+    P2 --> D7
+
+    STAFFX -->|"ข้อมูลครุภัณฑ์ + ไฟล์รูป"| P3
+    P3 -->|"รูป re-encode JPEG + thumb"| D8
+    P3 <-->|"สร้าง/แก้ไข/soft delete + verificationCode"| D3
+    P3 -.->|"ตรวจ FK"| D2
+    P3 --> D7
+
+    STAFFX -->|"action · แผนกปลายทาง · ผู้ยืม · กำหนดคืน"| P4
+    P4 -->|"บันทึกประวัติ"| D4
+    P4 -->|"อัปเดต status / locationId (transaction)"| D3
+    P4 --> D7
+
+    STAFFX -->|"รายละเอียดงานซ่อม · ค่าใช้จ่าย · สถานะ"| P5
+    P5 <--> D5
+    P5 -->|"sync status: IN_REPAIR / DAMAGED / ACTIVE"| D3
+    P5 --> D7
+
+    PUBLIC -->|"คำค้น · รหัสตรวจสอบ · QR"| P6
+    D3 -->|"เฉพาะ category.isPublic และ deletedAt = null"| P6
+    D6 -->|"publicShow* (ซ่อนราคา/แหล่งเงิน/S/N)"| P6
+    D8 -->|"รูป"| P6
+    P6 -->|"รายการ · รายละเอียด · ผลตรวจสอบ"| PUBLIC
+
+    STAFFX -->|"ตัวกรอง"| P7
+    D3 --> P7
+    D6 -->|"ชื่อหน่วย · ผู้ลงนาม 3 ตำแหน่ง"| P7
+    D8 --> P7
+    P7 -->|"PDF A4 · CSV UTF-8 BOM · ป้าย QR"| STAFFX
+    P7 --> D7
+
+    STAFFX -->|"ADMIN: ตั้งค่า · ผู้ใช้ · Demo"| P8
+    P8 <--> D6
+    P8 <-->|"สร้าง/แก้ไข · reset password · sessionVersion++"| D1
+    P8 <-->|"สร้าง/ล้างเฉพาะ isDemo = true"| D3
+    P8 --> D7
+    D7 -->|"Audit Log (ADMIN)"| STAFFX

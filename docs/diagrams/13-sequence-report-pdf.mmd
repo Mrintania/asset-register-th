@@ -1,0 +1,40 @@
+---
+title: Sequence — ออกรายงาน PDF (GET /api/reports/pdf)
+---
+sequenceDiagram
+    autonumber
+    actor U as เจ้าหน้าที่
+    participant RP as /admin/reports
+    participant API as /api/reports/pdf
+    participant G as guard.assertUser
+    participant R as lib/report.loadReport
+    participant DB as MySQL
+    participant FS as uploads/
+    participant PDF as react-pdf<br/>(TH Sarabun New + thai-break)
+    participant A as lib/audit
+
+    U->>RP: เลือกตัวกรอง (คำค้น · สถานะ · หมวด · แผนก)
+    RP->>API: GET ?q=&status=&category=&location=&download=0|1
+    API->>G: assertUser("asset:read")
+    alt ไม่มีสิทธิ์
+        G-->>API: ForbiddenError
+        API-->>U: 403
+    else ADMIN / STAFF / AUDITOR
+        API->>R: parseFilters → loadReport(f)
+        par อ่านพร้อมกัน
+            R->>DB: getSettings() ชื่อหน่วย · ผู้ลงนาม
+            R->>DB: COUNT assets
+            R->>DB: SELECT assets ≤ 5,000 แถว (เรียงหมวด, เลขที่ใบเบิก)
+            R->>DB: SUM(price)
+        end
+        R-->>API: rows · totalValue · filterText · fiscalYear
+        API->>PDF: renderAssetReport(data)
+        PDF->>FS: อ่าน thumbnail ของแต่ละรายการ
+        PDF->>PDF: A4 แนวตั้ง · ตัดคำไทยด้วย Intl.Segmenter<br/>สรุปมูลค่า + ตัวอักษรบาท · ช่องลงนาม 3 ตำแหน่ง
+        PDF-->>API: Buffer
+        API->>A: logAudit("ออกรายงาน", REPORT, {format, rows, filter})
+        A->>DB: INSERT audit_logs
+        API-->>U: application/pdf (inline หรือ attachment)<br/>Cache-Control: no-store
+    end
+
+    Note over U,API: CSV (/api/reports/csv) ใช้ loadReport เดียวกัน → UTF-8 BOM เปิดใน Excel ได้<br/>พิมพ์จากเบราว์เซอร์ใช้ /admin/reports/print

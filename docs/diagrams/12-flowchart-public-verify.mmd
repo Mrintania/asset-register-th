@@ -1,0 +1,28 @@
+---
+title: Flowchart — ตรวจสอบครุภัณฑ์ด้วย QR / รหัสตรวจสอบ (Public)
+---
+flowchart TD
+    A([เริ่ม]) --> B{"วิธีเข้าถึง"}
+    B -- สแกน QR บนป้าย --> Q["QR เข้ารหัส URL<br/>BASE_URL/verify/XXXX-XXXX-XX<br/>(สร้างจาก /api/qr/code ตรวจรูปแบบ regex)"]
+    B -- พิมพ์รหัสเอง --> V[/"หน้า /verify<br/>กรอกรหัสตรวจสอบ หรือ เลขที่ใบเบิก"/]
+    V --> V1["redirect → /verify/รหัส"]
+    Q --> N
+    V1 --> N["normaliseVerificationCode()<br/>ตัวพิมพ์ใหญ่ · ตัดช่องว่าง · ใส่ขีดให้อัตโนมัติ"]
+    N --> L{"ผู้ชมเป็นเจ้าหน้าที่ที่ login อยู่?"}
+    L -- ใช่ --> S1[("ค้นทุกหมวด<br/>verificationCode หรือ assetCode<br/>deletedAt = null")]
+    L -- ไม่ --> S2[("ค้นเฉพาะหมวด isPublic = true<br/>verificationCode หรือ assetCode<br/>deletedAt = null")]
+    S1 & S2 --> F{"พบข้อมูล?"}
+    F -- ไม่ --> NF["❌ ไม่พบข้อมูลในทะเบียน<br/>(หมวดจำกัดตอบเหมือนไม่มีอยู่ — ไม่ยืนยันการมีอยู่)"]
+    F -- พบ --> ST{"status เป็น DISPOSED หรือ LOST?"}
+    ST -- ไม่ --> OK["✅ ครุภัณฑ์นี้อยู่ในทะเบียน<br/>ชื่อ · หมวด · แผนก · เลขที่ใบเบิก · รหัส · รูป"]
+    ST -- ใช่ --> WN["⚠️ ครุภัณฑ์นี้มีสถานะ “จำหน่ายแล้ว / สูญหาย”"]
+    OK & WN --> D["ลิงก์ดูรายละเอียด /assets/id<br/>ซ่อนราคา/แหล่งเงิน/S/N/ผู้รับผิดชอบ ตามตั้งค่า publicShow*"]
+    NF --> X([จบ])
+    D --> X
+
+    classDef good fill:#e8f5e9,stroke:#2e7d32,color:#000
+    classDef warn fill:#fff8e1,stroke:#f9a825,color:#000
+    classDef bad fill:#fdecea,stroke:#c62828,color:#000
+    class OK good
+    class WN warn
+    class NF bad

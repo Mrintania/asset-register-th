@@ -1,0 +1,39 @@
+---
+title: Flowchart — ย้าย / ยืม / คืน / จำหน่าย / สูญหาย (recordMovement → applyMovement)
+---
+flowchart TD
+    A([เริ่ม: /admin/movements/new]) --> B[/"เลือกครุภัณฑ์ + action<br/>(ระบบแสดงเฉพาะ action ที่สถานะปัจจุบันทำได้)"/]
+    B --> C{"assertUser('asset:write')"}
+    C -- ไม่ผ่าน --> C1["Toast: ไม่มีสิทธิ์"] --> X([จบ])
+    C -- ผ่าน --> T0
+
+    subgraph TX["prisma.$transaction — สำเร็จทั้งหมด หรือ ยกเลิกทั้งหมด"]
+        direction TB
+        T0[("โหลด asset (deletedAt = null)")] --> T1{"พบ?"}
+        T1 -- ไม่ --> ERR["MovementRuleError: ไม่พบครุภัณฑ์"]
+        T1 -- พบ --> T2{"สถานะปัจจุบันอนุญาต action นี้?<br/>(ALLOWED_FROM)"}
+        T2 -- ไม่ --> ERR2["MovementRuleError: สถานะไม่สามารถทำรายการนี้ได้"]
+        T2 -- ได้ --> SW{"action"}
+
+        SW -- TRANSFER --> TR{"เลือกแผนกปลายทาง<br/>และไม่ใช่แผนกเดิม?"}
+        TR -- ไม่ --> ERR3["MovementRuleError"]
+        TR -- ใช่ --> TR1["สถานะคงเดิม · locationId = ปลายทาง"]
+
+        SW -- BORROW --> BR{"ระบุชื่อผู้ยืม?"}
+        BR -- ไม่ --> ERR3
+        BR -- ใช่ --> BR1["status = BORROWED<br/>เก็บ borrowerName, dueDate"]
+
+        SW -- RETURN --> RT["หา BORROW ล่าสุดที่ returnedAt = null<br/>→ ตั้ง returnedAt"] --> RT1["status = ACTIVE"]
+
+        SW -- DISPOSE --> DS["status = DISPOSED · toLocation = null"]
+        SW -- LOST --> LS["status = LOST · toLocation = null"]
+
+        TR1 & BR1 & RT1 & DS & LS --> W1[("INSERT asset_movements<br/>from = แผนกเดิม · by = ชื่อผู้ทำ (snapshot)")]
+        W1 --> W2[("UPDATE assets.status / locationId")]
+    end
+
+    ERR & ERR2 & ERR3 --> RB["Rollback ทั้ง transaction"] --> R1["Toast: ข้อความกฎธุรกิจ"] --> B
+    W2 --> AU[("Audit: บันทึกการเคลื่อนไหว")]
+    AU --> OK([Toast สำเร็จ · ประวัติแสดงในหน้าครุภัณฑ์])
+
+    OK -.-> DASH["แดชบอร์ด: รายการยืมเกินกำหนด<br/>(BORROW, returnedAt = null, dueDate ก่อนวันนี้)"]

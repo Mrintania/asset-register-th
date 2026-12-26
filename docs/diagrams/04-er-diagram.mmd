@@ -1,0 +1,121 @@
+---
+title: ER Diagram — ฐานข้อมูล edu_asset (MySQL)
+---
+erDiagram
+    users ||--o{ asset_movements : "บันทึกโดย (byUserId)"
+    users ||--o{ asset_maintenance : "บันทึกโดย (byUserId)"
+    users ||--o{ audit_logs : "กระทำโดย (userId)"
+    asset_categories ||--o{ assets : "จัดหมวด"
+    asset_locations ||--o{ assets : "แผนกที่เบิก"
+    assets ||--o{ asset_movements : "มีประวัติ"
+    assets ||--o{ asset_maintenance : "มีงานซ่อม"
+    asset_locations |o--o{ asset_movements : "จากแผนก (from)"
+    asset_locations |o--o{ asset_movements : "ไปแผนก (to)"
+
+    users {
+        string id PK
+        string username UK
+        string displayName
+        string rank "ยศ"
+        string position "ตำแหน่ง"
+        string passwordHash "Argon2id PHC"
+        enum role "ADMIN | STAFF | AUDITOR"
+        boolean isActive
+        datetime lastLoginAt
+        int failedLogins
+        datetime lockedUntil
+        int sessionVersion "บังคับ logout ทุกเครื่อง"
+    }
+
+    asset_settings {
+        string key PK
+        text value
+    }
+
+    asset_categories {
+        string id PK
+        string code
+        string categoryName
+        string icon
+        string color
+        boolean isPublic "false = ยุทโธปกรณ์ ไม่แสดงสาธารณะ"
+        boolean isDemo
+    }
+
+    asset_locations {
+        string id PK
+        string code
+        string locationName "แผนก"
+        string building
+        string room
+        string responsiblePerson
+        boolean isDemo
+    }
+
+    assets {
+        string id PK
+        string assetCode UK "เลขที่ใบเบิก"
+        string assetName
+        string categoryId FK
+        string locationId FK
+        string brand
+        string model
+        string serialNumber
+        date acquisitionDate
+        int fiscalYear "พ.ศ."
+        decimal price
+        string fundingSource
+        string requisitionUnit "หน่วยที่เบิก"
+        string responsiblePerson
+        enum status "ACTIVE BORROWED IN_REPAIR DAMAGED DISPOSED LOST"
+        enum condition "EXCELLENT GOOD FAIR POOR"
+        string imageFileName
+        string thumbFileName
+        string verificationCode UK "XXXX-XXXX-XX"
+        boolean isDemo
+        datetime deletedAt "soft delete"
+    }
+
+    asset_movements {
+        string id PK
+        string assetId FK
+        string fromLocationId FK
+        string toLocationId FK
+        enum action "TRANSFER BORROW RETURN DISPOSE LOST"
+        datetime dateTime
+        string borrowerName
+        date dueDate
+        datetime returnedAt
+        string by "snapshot ชื่อผู้ทำ"
+        string byUserId FK
+        boolean isDemo
+    }
+
+    asset_maintenance {
+        string id PK
+        string assetId FK
+        enum type "PREVENTIVE | CORRECTIVE"
+        text detail
+        decimal cost
+        string vendor
+        date startDate
+        date endDate
+        enum status "PENDING IN_PROGRESS COMPLETED UNREPAIRABLE"
+        string by
+        string byUserId FK
+        boolean isDemo
+    }
+
+    audit_logs {
+        string id PK
+        datetime timestamp
+        string action "ข้อความไทย"
+        string entityType "ASSET USER AUTH REPORT ..."
+        string entityId
+        text detail "JSON"
+        string by "ชื่อ หรือ Public"
+        string userId FK
+        string ip
+        string userAgent
+        boolean isDemo
+    }

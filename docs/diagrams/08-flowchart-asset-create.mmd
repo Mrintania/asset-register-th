@@ -1,0 +1,35 @@
+---
+title: Flowchart — เพิ่ม / แก้ไขครุภัณฑ์ พร้อมรูปภาพ (createAsset / updateAsset)
+---
+flowchart TD
+    A([เริ่ม: /admin/assets/new]) --> B[/"กรอกฟอร์ม: เลขที่ใบเบิก, ชื่อ, หมวด, แผนก,<br/>ยี่ห้อ/รุ่น, S/N, ราคา, ปีงบ, แหล่งเงิน, สถานะ, สภาพ"/]
+    B --> C{"มีรูป?"}
+    C -- ถ่ายจากกล้องมือถือ / เลือกไฟล์ --> C1["ImageCapture: ย่อ/บีบอัดในเบราว์เซอร์"] --> D
+    C -- ไม่มี --> D["ส่ง Server Action (FormData)"]
+    D --> E{"assertUser('asset:write')<br/>ADMIN / STAFF?"}
+    E -- ไม่ --> E1["Toast: ไม่มีสิทธิ์ดำเนินการ"] --> X([จบ])
+    E -- ใช่ --> F{"zod schema ผ่าน?"}
+    F -- ไม่ --> F1["Toast + fieldErrors ใต้ช่องที่ผิด"] --> B
+    F -- ใช่ --> G{"หมวด / แผนก มีอยู่จริง?"}
+    G -- ไม่ --> F1
+    G -- ใช่ --> H{"มีไฟล์รูป?"}
+    H -- ไม่ --> K
+    H -- ใช่ --> I{"ขนาด ≤ 10 MB และ<br/>magic bytes = JPG/PNG/WEBP?"}
+    I -- ไม่ --> I1["Toast: ไฟล์ไม่ถูกต้อง"] --> B
+    I -- ใช่ --> J["sharp: rotate → re-encode JPEG<br/>full 1600px + thumb 320px<br/>ตัด EXIF/GPS"]
+    J --> J1[["เขียนไฟล์ ASSET_code_ts_rand.jpg<br/>ลง UPLOAD_DIR (mode 0640)"]]
+    J1 --> K["สุ่ม verificationCode XXXX-XXXX-XX<br/>(ชนกัน → สุ่มใหม่ ≤ 3 ครั้ง)"]
+    K --> L[("INSERT assets")]
+    L --> M{"สำเร็จ?"}
+    M -- ไม่ เช่น เลขที่ใบเบิกซ้ำ P2002 --> M1["ลบไฟล์รูปที่เพิ่งเขียน (rollback)"] --> M2["Toast: ข้อมูลซ้ำกับที่มีอยู่แล้ว"] --> B
+    M -- ใช่ --> N[("Audit: เพิ่มครุภัณฑ์")]
+    N --> O["revalidatePath /admin/assets"]
+    O --> P([Toast สำเร็จ → หน้ารายละเอียดครุภัณฑ์])
+
+    subgraph Edit["กรณีแก้ไข (updateAsset)"]
+        direction TB
+        U1["โหลดข้อมูลเดิม (deletedAt = null)"] --> U2["UPDATE assets"]
+        U2 --> U3{"อัปโหลดรูปใหม่ หรือ ติ๊กลบรูป?"}
+        U3 -- ใช่ --> U4["ลบไฟล์รูปเก่า"] --> U5
+        U3 -- ไม่ --> U5[("Audit: แก้ไข + รายชื่อฟิลด์ที่เปลี่ยน")]
+    end

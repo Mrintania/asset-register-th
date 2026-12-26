@@ -1,0 +1,35 @@
+---
+title: Flowchart — การเข้าสู่ระบบ (loginAction + Auth.js authorize)
+---
+flowchart TD
+    A([เริ่ม: ผู้ใช้เปิด /login]) --> B[/"กรอก username, password<br/>☑ จดจำการเข้าสู่ระบบ"/]
+    B --> C{"กรอกครบ?"}
+    C -- ไม่ --> C1["แจ้ง: กรุณากรอกชื่อผู้ใช้และรหัสผ่าน"] --> B
+    C -- ใช่ --> N["Nginx limit_req 20 req/นาที/IP"]
+    N --> D{"Rate limit แอป<br/>IP ≤ 20 / 15 นาที<br/>user ≤ 10 / 15 นาที"}
+    D -- เกิน --> D1["แจ้ง: พยายามบ่อยเกินไป กรุณารอ N นาที"] --> Z1([จบ])
+    D -- ผ่าน --> E["zod validate credentials"]
+    E --> F[("ค้นหา users ตาม username")]
+    F --> G{"พบ user และ isActive?"}
+    G -- ไม่ --> G1["verifyPasswordDummy()<br/>(เวลาตอบเท่ากัน กัน user enumeration)"] --> FAIL
+    G -- ใช่ --> H{"ยังอยู่ในช่วง lockedUntil?"}
+    H -- ใช่ --> H1["verifyPasswordDummy()"] --> FAIL
+    H -- ไม่ --> I{"Argon2id verify<br/>รหัสผ่านถูก?"}
+    I -- ไม่ --> J["failedLogins + 1"]
+    J --> K{"failedLogins ≥ 5?"}
+    K -- ใช่ --> K1["ล็อกบัญชี 15 นาที<br/>failedLogins = 0"] --> FAIL
+    K -- ไม่ --> FAIL
+    I -- ใช่ --> L["reset failedLogins, lockedUntil<br/>lastLoginAt = now"]
+    L --> M{"needsRehash?"}
+    M -- ใช่ --> M1["hash ใหม่ด้วยพารามิเตอร์ปัจจุบัน"] --> O
+    M -- ไม่ --> O["บันทึก Audit: เข้าสู่ระบบ"]
+    O --> P["ออก JWT cookie<br/>uid · role · sv(sessionVersion)<br/>remember: 30 วันแบบ sliding / ไม่จำ: 8 ชม."]
+    P --> Q([ไปที่ /admin แดชบอร์ด])
+
+    FAIL["บันทึก Audit: เข้าสู่ระบบไม่สำเร็จ + reason"] --> R["แจ้งข้อความเดียวกันทุกกรณี:<br/>ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือบัญชีถูกระงับชั่วคราว"]
+    R --> B
+
+    classDef bad fill:#fdecea,stroke:#c62828,color:#000
+    classDef good fill:#e8f5e9,stroke:#2e7d32,color:#000
+    class FAIL,R,D1,K1 bad
+    class P,Q good

@@ -1,0 +1,43 @@
+# OWASP A03 (supply chain): weekly PRs for vulnerable/outdated dependencies.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # The CLI and the client must always move together: a split bump
+      # (client 7 / CLI 6) breaks `prisma generate`.
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # 4.9.2 (textkit 7.1.0, fontkit 3.0.0) breaks the Thai asset report:
+      # words split mid-syllable, hyphens inserted at Thai break points and
+      # sara-am marks misplaced. tests/unit/asset-report-pdf.test.ts catches
+      # this; upgrade by hand and compare the report before and after.
+      - dependency-name: "@react-pdf/renderer"
+      # Types must match the runtime (Node 22, see .nvmrc / engines).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Prisma 7 is a planned migration (prisma.config.ts, driver adapter,
+      # new generator, scripts/seed.mjs on the server) — not a bot bump.
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+      # Wait until eslint-config-next's plugins (import, react, jsx-a11y)
+      # declare support for the next ESLint major.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint (via eslint-config-next) only accepts
+      # typescript >=4.8.4 <6.1.0, and TS 7 is the Go rewrite — upgrade by
+      # hand once typescript-eslint and Next.js support it (see PR #10).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
