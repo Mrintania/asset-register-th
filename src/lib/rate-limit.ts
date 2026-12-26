@@ -38,6 +38,12 @@ export function rateLimit(key: string, max: number, windowMs: number): RateLimit
   return { ok: true, retryAfterSec: 0, firstBlock: false };
 }
 
+/** Whether rateLimit() would refuse this key now, without counting a hit. */
+export function rateLimited(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  return (buckets.get(key)?.hits ?? []).filter((t) => now - t < windowMs).length >= max;
+}
+
 /** Test hook. */
 export function resetRateLimits(): void {
   buckets.clear();
