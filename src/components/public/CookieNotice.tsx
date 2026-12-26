@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { COOKIE_NOTICE_KEY } from "./cookie-notice-key";
 
@@ -23,7 +24,9 @@ export function CookieNotice() {
   // client snapshot then shows the banner to first-time visitors.
   const alreadySeen = useSyncExternalStore(noSubscribe, seen, () => true);
   const [dismissed, setDismissed] = useState(false);
-  if (alreadySeen || dismissed) return null;
+  // The policy pages it links to don't exist for visitors until setup is done.
+  const path = usePathname();
+  if (alreadySeen || dismissed || path === "/setup") return null;
   const dismiss = () => {
     try {
       localStorage.setItem(COOKIE_NOTICE_KEY, "1");

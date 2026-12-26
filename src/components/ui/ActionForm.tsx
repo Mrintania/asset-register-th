@@ -17,7 +17,7 @@ export const useActionForm = () => useContext(FormCtx);
 
 /**
  * Form that calls a Server Action returning ActionResult, shows a toast for
- * every outcome (never silent), disables submit while pending, and optionally
+ * every outcome (an empty success message is silent), disables submit while pending, and optionally
  * redirects or resets on success.
  */
 export function ActionForm({
@@ -57,7 +57,7 @@ export function ActionForm({
         const r = await action(fd);
         if (r.ok) {
           setErrors({});
-          toast(r.message, "success");
+          if (r.message) toast(r.message, "success");
           if (resetOnSuccess) form.reset();
           onSuccess?.(r);
           if (successRedirect) router.push(successRedirect);

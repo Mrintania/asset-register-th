@@ -1,4 +1,4 @@
-// Next.js 16 Proxy (formerly middleware). Two jobs:
+// Next.js 16 Proxy (formerly middleware). Three jobs:
 //
 // 1. Per-request nonce Content-Security-Policy for every HTML page, so
 //    script-src no longer needs 'unsafe-inline' (an injected <script> without
@@ -8,8 +8,10 @@
 // 2. An early bounce for signed-out visitors on /admin. Supplemental only:
 //    real authorisation is lib/guard.ts in every admin page (requireUser) and
 //    Server Action (assertUser).
+// 3. Until the first user exists, every page leads to the setup wizard.
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
+import { setupNeeded } from "@/lib/setup-state";
 
 const isDev = process.env.NODE_ENV === "development";
 // Only when the site itself is HTTPS (production); a local http:// run would
@@ -56,7 +58,11 @@ const adminProxy = auth((req) =>
   req.auth?.user ? withCsp(req) : withCsp(req, new URL("/login", req.nextUrl.origin)),
 ) as unknown as (req: NextRequest, ev: NextFetchEvent) => Promise<Response>;
 
-export default function proxy(req: NextRequest, ev: NextFetchEvent) {
+export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
+  // Database down: let the page through, it reports the problem itself.
+  if (req.nextUrl.pathname !== "/setup" && (await setupNeeded().catch(() => false))) {
+    return withCsp(req, new URL("/setup", req.nextUrl.origin));
+  }
   if (req.nextUrl.pathname.startsWith("/admin")) return adminProxy(req, ev);
   return withCsp(req);
 }

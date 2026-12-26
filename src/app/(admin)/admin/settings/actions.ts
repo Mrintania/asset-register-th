@@ -17,7 +17,7 @@ import { deleteStoredFiles, ImageRejectedError, saveLogo } from "@/lib/storage";
 import { fail, ok, toActionError, type ActionResult } from "@/lib/action";
 
 // Saved by their own forms below, so this one must not blank them.
-const OTHER_FORMS: SettingKey[] = ["logoFile", "assetNumberMode", "assetNumberPattern"];
+const OTHER_FORMS: SettingKey[] = ["logoFile", "assetNumberMode", "assetNumberPattern", "nextSteps"];
 const FORM_KEYS = SETTING_KEYS.filter((k) => !OTHER_FORMS.includes(k));
 const BOOL_KEYS: SettingKey[] = ["publicPortal", "publicShowPrice", "publicShowFunding", "publicShowSerial", "publicShowResponsible"];
 
@@ -66,6 +66,19 @@ export async function saveNumberPattern(fd: FormData): Promise<ActionResult> {
     await logAudit({ action: "ตั้งค่าระบบ", entityType: "SETTINGS", detail: { changed: Object.keys(values), ...values }, actor: user });
     revalidatePath("/admin/settings");
     return ok("บันทึกรูปแบบแล้ว มีผลกับรายการที่เพิ่มใหม่");
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+/** Dashboard: "what to do next" is finished with. */
+export async function hideNextSteps(): Promise<ActionResult> {
+  try {
+    await assertUser("settings:write");
+    await prisma.assetSetting.deleteMany({ where: { key: "nextSteps" } });
+    invalidateSettings();
+    revalidatePath("/admin");
+    return ok("ซ่อนรายการแล้ว");
   } catch (e) {
     return toActionError(e);
   }

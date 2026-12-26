@@ -23,7 +23,7 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       # Prisma 7 is a planned migration (prisma.config.ts, driver adapter,
-      # new generator, scripts/seed.mjs on the server) — not a bot bump.
+      # new generator) — not a bot bump.
       - dependency-name: "prisma"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@prisma/*"

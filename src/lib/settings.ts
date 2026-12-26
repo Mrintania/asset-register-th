@@ -32,6 +32,8 @@ export const SETTING_DEFAULTS = {
   assetNumberPattern: "",
   // "false" closes the public portal: nothing about any asset without signing in
   publicPortal: "true",
+  // "show": the "what to do next" list on an admin's dashboard (set by the setup wizard)
+  nextSteps: "",
   // What anonymous visitors may see
   publicShowPrice: "false",
   publicShowFunding: "false",

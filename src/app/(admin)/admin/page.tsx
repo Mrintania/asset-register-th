@@ -1,4 +1,6 @@
-import { getTerms } from "@/lib/settings";
+import { getSettings } from "@/lib/settings";
+import { termsOf } from "@/lib/terms";
+import { NextSteps } from "@/components/admin/NextSteps";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
@@ -13,8 +15,9 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 export const metadata = { title: "แดชบอร์ด" };
 
 export default async function Dashboard() {
-  const t = await getTerms();
   const user = await requireUser("asset:read");
+  const settings = await getSettings();
+  const t = termsOf(settings);
   const today = new Date(new Date().toISOString().slice(0, 10));
   const scope = assetScope(user);
   const scoped = isSectionScoped(user.role);
@@ -89,6 +92,8 @@ export default async function Dashboard() {
           ))}
         </div>
       </section>
+
+      {settings.nextSteps === "show" && can(user.role, "settings:write") && <NextSteps s={settings} />}
 
       {scoped && !user.sectionId && (
         <div className="alert alert-warning">
