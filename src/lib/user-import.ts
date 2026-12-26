@@ -17,7 +17,7 @@ export const IMPORT_COLUMNS = ["username", "email", "rank", "displayName", "posi
 export const IMPORT_HINTS = [
   "ชื่อผู้ใช้ (a-z 0-9 . _ -) *",
   "อีเมล *",
-  "ยศ",
+  "ยศ/คำนำหน้า",
   "ชื่อ สกุล *",
   "ตำแหน่ง",
   `บทบาท: ${ROLES.join(" / ")} (ว่าง = STAFF)`,

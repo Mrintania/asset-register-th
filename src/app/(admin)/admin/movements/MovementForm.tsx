@@ -80,7 +80,7 @@ export function MovementForm({
 
       {action === "BORROW" && (
         <div className="row gx-3">
-          <Field name="borrowerName" label="ผู้ยืม (ยศ ชื่อ สกุล / หน่วย)" required className="col-md-7">
+          <Field name="borrowerName" label="ผู้ยืม (ชื่อ สกุล / หน่วย)" required className="col-md-7">
             <input id="borrowerName" name="borrowerName" className="form-control" />
           </Field>
           <Field name="dueDate" label="กำหนดคืน" className="col-md-5">

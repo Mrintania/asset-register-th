@@ -3,7 +3,7 @@ import type { Settings } from "@/lib/settings";
 import { LEGAL_LINKS } from "@/components/public/SiteCredit";
 
 /** Date every policy was last revised — bump it whenever the text changes. */
-export const POLICY_DATE = "11 ตุลาคม 2569";
+export const POLICY_DATE = "26 ธันวาคม 2569";
 
 /** Shell for /privacy, /cookies, /terms, /disclaimer: title, TOC, sibling links. */
 export function LegalPage({

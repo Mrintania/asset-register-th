@@ -22,10 +22,6 @@ const CATEGORIES = [
   ["อุปกรณ์สำนักงาน", "📠", "#d99a1e"],
 ];
 
-// Restricted: never shown on the public portal. The migration that added
-// isPublic also inserts it, so this only matters for databases created before.
-const RESTRICTED = { categoryName: "ยุทโธปกรณ์ทางทหาร", icon: "🎖️", color: "#4b5320", note: "ไม่แสดงในหน้า Public Portal", isPublic: false };
-
 const prisma = new PrismaClient();
 try {
   const username = (process.env.ADMIN_INITIAL_USERNAME || "admin").trim().toLowerCase();
@@ -45,10 +41,6 @@ try {
       data: CATEGORIES.map(([categoryName, icon, color]) => ({ categoryName, icon, color })),
     });
     console.log(`✔ created ${CATEGORIES.length} base categories`);
-  }
-  if (!(await prisma.assetCategory.findFirst({ where: { categoryName: RESTRICTED.categoryName } }))) {
-    await prisma.assetCategory.create({ data: RESTRICTED });
-    console.log(`✔ created restricted category "${RESTRICTED.categoryName}"`);
   }
 } finally {
   await prisma.$disconnect();

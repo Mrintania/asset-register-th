@@ -26,18 +26,18 @@ describe("parseUserImport", () => {
   it("accepts the template's own examples", () => {
     const r = parseUserImport(
       file(
-        ["Somchai.J", "Somchai.J@signalschool.ac.th", "ร.ท.", "สมชาย ใจดี", "", "SECTION", "com"],
-        ["suda.k", "suda.k@signalschool.ac.th", "", "สุดา ขยันงาน", "", "เจ้าหน้าที่พัสดุ", ""],
-        ["aud1", "aud1@signalschool.ac.th", "", "ผู้ตรวจ", "", "", ""],
+        ["Somchai.J", "Somchai.J@example.go.th", "ร.ท.", "สมชาย ใจดี", "", "SECTION", "com"],
+        ["suda.k", "suda.k@example.go.th", "", "สุดา ขยันงาน", "", "เจ้าหน้าที่พัสดุ", ""],
+        ["aud1", "aud1@example.go.th", "", "ผู้ตรวจ", "", "", ""],
       ),
       sections,
       none,
     );
     expect(r.ok).toBe(true);
     expect(r.rows.map((x) => [x.username, x.email, x.role, x.sectionId])).toEqual([
-      ["somchai.j", "somchai.j@signalschool.ac.th", "SECTION", "s1"],
-      ["suda.k", "suda.k@signalschool.ac.th", "STAFF", null],
-      ["aud1", "aud1@signalschool.ac.th", "STAFF", null],
+      ["somchai.j", "somchai.j@example.go.th", "SECTION", "s1"],
+      ["suda.k", "suda.k@example.go.th", "STAFF", null],
+      ["aud1", "aud1@example.go.th", "STAFF", null],
     ]);
     expect(r.rows[0].line).toBe(3);
   });
@@ -45,10 +45,10 @@ describe("parseUserImport", () => {
   it("reports every bad row and imports nothing", () => {
     const r = parseUserImport(
       file(
-        ["ok.user", "ok@signalschool.ac.th", "", "OK", "", "STAFF", ""],
-        ["ok.user", "dup@signalschool.ac.th", "", "Dup name", "", "STAFF", ""],
+        ["ok.user", "ok@example.go.th", "", "OK", "", "STAFF", ""],
+        ["ok.user", "dup@example.go.th", "", "Dup name", "", "STAFF", ""],
         ["x", "not-an-email", "", "", "", "BOSS", ""],
-        ["taken", "taken@signalschool.ac.th", "", "T", "", "SECTION", "ไม่มีแผนกนี้"],
+        ["taken", "taken@example.go.th", "", "T", "", "SECTION", "ไม่มีแผนกนี้"],
         ["noemail", "", "", "N", "", "", ""],
       ),
       sections,
@@ -69,7 +69,7 @@ describe("parseUserImport", () => {
   });
 
   it("undoes the formula guard on exported cells", () => {
-    const r = parseUserImport(file(["u.one", "u1@signalschool.ac.th", "", "-ชื่อ", "", "", ""]), sections, none);
+    const r = parseUserImport(file(["u.one", "u1@example.go.th", "", "-ชื่อ", "", "", ""]), sections, none);
     expect(r.ok && r.rows[0].displayName).toBe("-ชื่อ");
   });
 });

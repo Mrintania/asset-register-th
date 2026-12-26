@@ -28,7 +28,7 @@ model User {
   // GOOGLE_ALLOWED_DOMAIN — the Google account this user signs in with.
   email             String?   @unique @db.VarChar(191)
   displayName       String    @db.VarChar(191)
-  rank              String?   @db.VarChar(64) // ยศ
+  rank              String?   @db.VarChar(64) // ยศ/คำนำหน้า
   position          String?   @db.VarChar(191) // ตำแหน่ง
   // Argon2id PHC string — see src/lib/password.ts
   passwordHash      String    @db.VarChar(255)
@@ -172,7 +172,7 @@ model AssetCategory {
   icon         String   @default("📦") @db.VarChar(16)
   color        String   @default("#1f4e79") @db.VarChar(9)
   note         String?  @db.Text
-  // false = restricted (e.g. ยุทโธปกรณ์ทางทหาร): its assets never appear on the
+  // false = restricted (e.g. security equipment): its assets never appear on the
   // public portal — list, detail, verify, stats or photos. Staff see them.
   isPublic     Boolean  @default(true)
   isDemo       Boolean  @default(false)

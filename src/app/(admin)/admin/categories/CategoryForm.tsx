@@ -54,7 +54,7 @@ export function CategoryForm({ value }: { value: CategoryValues | null }) {
         <label className="form-check-label" htmlFor="isPublic">
           แสดงในหน้า Public Portal
         </label>
-        <div className="form-text">ปิดสำหรับหมวดที่ห้ามเปิดเผย เช่น ยุทโธปกรณ์ทางทหาร — ครุภัณฑ์ในหมวดจะเห็นเฉพาะผู้เข้าสู่ระบบ</div>
+        <div className="form-text">ปิดสำหรับหมวดที่ห้ามเปิดเผย เช่น อุปกรณ์รักษาความปลอดภัย — ครุภัณฑ์ในหมวดจะเห็นเฉพาะผู้เข้าสู่ระบบ</div>
       </div>
       <Field name="note" label="หมายเหตุ">
         <textarea id="note" name="note" className="form-control" rows={2} defaultValue={value?.note ?? ""} />

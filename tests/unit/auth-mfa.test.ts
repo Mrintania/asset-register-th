@@ -1,12 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { base32Decode, base32Encode, newTotpSecret, otpauthUri, totpAt, verifyTotp } from "@/lib/totp";
 import { decryptField, encryptField, numericCode, resetFieldKey, sameHex, sha256Hex } from "@/lib/crypto";
-import { checkClaims, decodeState, encodeState, newOAuthState, parseIdToken } from "@/lib/google";
+import { checkClaims, decodeState, encodeState, googleConfigured, newOAuthState, parseIdToken } from "@/lib/google";
 
 beforeAll(() => {
   process.env.AUTH_SECRET = "test-secret-for-unit-tests-only-0123456789";
   process.env.GOOGLE_CLIENT_ID = "client-123.apps.googleusercontent.com";
-  process.env.GOOGLE_ALLOWED_DOMAIN = "signalschool.ac.th";
+  process.env.GOOGLE_ALLOWED_DOMAIN = "example.go.th";
   resetFieldKey();
 });
 
@@ -75,19 +75,19 @@ describe("Google sign-in claims", () => {
     aud: "client-123.apps.googleusercontent.com",
     exp: Math.floor(Date.now() / 1000) + 300,
     nonce: "n1",
-    email: "Somchai.J@signalschool.ac.th",
+    email: "Somchai.J@example.go.th",
     email_verified: true,
-    hd: "signalschool.ac.th",
+    hd: "example.go.th",
   };
 
   it("accepts a verified account of the allowed Workspace domain", () => {
-    expect(checkClaims(base, "n1")).toEqual({ ok: true, email: "somchai.j@signalschool.ac.th", name: null });
+    expect(checkClaims(base, "n1")).toEqual({ ok: true, email: "somchai.j@example.go.th", name: null });
   });
 
   it.each([
     [{ hd: undefined, email: "x@gmail.com" }, "wrong_domain"],
-    [{ hd: "evil.com", email: "x@signalschool.ac.th" }, "wrong_domain"],
-    [{ email: "x@signalschool.ac.th.evil.com" }, "wrong_domain"],
+    [{ hd: "evil.com", email: "x@example.go.th" }, "wrong_domain"],
+    [{ email: "x@example.go.th.evil.com" }, "wrong_domain"],
     [{ email_verified: false }, "unverified"],
     [{ aud: "someone-else" }, "bad_token"],
     [{ iss: "https://evil.example" }, "bad_token"],
@@ -104,5 +104,18 @@ describe("Google sign-in claims", () => {
     const s = newOAuthState(false);
     expect(decodeState(encodeState(s))).toEqual(s);
     expect(decodeState(undefined)).toBeNull();
+  });
+});
+
+describe("Google sign-in without a configured domain", () => {
+  it("is off, and no account passes", () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
+    expect(googleConfigured()).toBe(true);
+    vi.stubEnv("GOOGLE_ALLOWED_DOMAIN", "");
+    expect(googleConfigured()).toBe(false);
+    const claims = { iss: "https://accounts.google.com", aud: "id", exp: Date.now() / 1000 + 60, nonce: "n", email: "x@gmail.com", email_verified: true };
+    expect(checkClaims(claims, "n")).toEqual({ ok: false, reason: "wrong_domain" });
+    vi.unstubAllEnvs();
   });
 });

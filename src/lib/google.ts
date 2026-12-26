@@ -19,11 +19,12 @@ export const GOOGLE_STATE_COOKIE = "edu-google-oauth";
 export const GOOGLE_STATE_MAX_AGE = 10 * 60;
 
 export function googleConfigured(): boolean {
-  return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  // Without a domain nobody could pass checkClaims(), so don't offer the button.
+  return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && allowedDomain());
 }
 
 export function allowedDomain(): string {
-  return (process.env.GOOGLE_ALLOWED_DOMAIN || "signalschool.ac.th").trim().toLowerCase();
+  return (process.env.GOOGLE_ALLOWED_DOMAIN ?? "").trim().toLowerCase();
 }
 
 export const redirectUri = () => `${siteUrl()}/api/oauth/google/callback`;
@@ -125,6 +126,7 @@ export function checkClaims(c: IdClaims, nonce: string, now = Date.now()): Googl
   if (c.email_verified !== true && c.email_verified !== "true") return { ok: false, reason: "unverified" };
   const email = (c.email ?? "").toLowerCase();
   const domain = allowedDomain();
+  if (!domain) return { ok: false, reason: "wrong_domain" };
   // hd is only present for Workspace accounts — a personal Gmail can't pass.
   if ((c.hd ?? "").toLowerCase() !== domain || !email.endsWith(`@${domain}`)) return { ok: false, reason: "wrong_domain" };
   return { ok: true, email, name: c.name ?? null };

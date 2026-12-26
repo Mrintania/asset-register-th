@@ -81,7 +81,7 @@ export function AssetForm({
                     id="requisitionUnit"
                     name="requisitionUnit"
                     className="form-control"
-                    placeholder="เช่น กองการศึกษา รร.ส.สส."
+                    placeholder="เช่น สำนักงานเลขานุการ"
                     defaultValue={value?.requisitionUnit ?? ""}
                   />
                 </Field>

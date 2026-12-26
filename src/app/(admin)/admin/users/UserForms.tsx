@@ -27,7 +27,7 @@ function ProfileFields({ v, sections }: { v: UserValues | null; sections: Sectio
   return (
     <>
       <div className="row gx-2">
-        <Field name="rank" label="ยศ" className="col-4">
+        <Field name="rank" label="ยศ/คำนำหน้า" className="col-4">
           <input id="rank" name="rank" className="form-control" defaultValue={v?.rank ?? ""} />
         </Field>
         <Field name="displayName" label="ชื่อ สกุล" required className="col-8">

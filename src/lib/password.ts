@@ -75,7 +75,7 @@ export async function verifyPasswordDummy(password: string): Promise<false> {
 
 const COMMON_PASSWORDS = new Set([
   "123456789012", "password1234", "qwertyuiop12", "admin1234567", "p@ssw0rd1234",
-  "signalschool", "signal123456", "passw0rd1234", "1234567890ab", "iloveyou1234",
+  "password123456", "administrator", "passw0rd1234", "1234567890ab", "iloveyou1234",
 ]);
 
 /** Password rules: ≥12 chars, not common, must not contain the username/name. */

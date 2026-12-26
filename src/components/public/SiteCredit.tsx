@@ -7,7 +7,7 @@ export const LEGAL_LINKS = [
   { href: "/disclaimer", label: "ข้อจำกัดความรับผิดชอบ" },
 ] as const;
 
-/** Copyright + legal links + credit — shared by every footer. */
+/** Organisation + legal links + credit — shared by every footer. */
 export function SiteCredit({ orgName, light = false, className = "" }: { orgName: string; light?: boolean; className?: string }) {
   const muted = light ? "text-white-50" : "text-secondary";
   return (
@@ -20,7 +20,7 @@ export function SiteCredit({ orgName, light = false, className = "" }: { orgName
         ))}
       </nav>
       <div>
-        Copyright © {new Date().getFullYear() + 543} {orgName} สงวนลิขสิทธิ์
+        {orgName}
       </div>
       <div>Design &amp; Develop by SM3.Pornsupat Vutisuwan</div>
     </div>

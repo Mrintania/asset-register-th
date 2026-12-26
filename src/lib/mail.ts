@@ -2,7 +2,7 @@ import "server-only";
 import { createTransport, type Transporter } from "nodemailer";
 
 // Outgoing e-mail over SMTP (e.g. Google Workspace smtp-relay.gmail.com or
-// smtp.gmail.com + app password for no-reply@signalschool.ac.th).
+// smtp.gmail.com + app password for no-reply@example.go.th).
 // Without SMTP_HOST: production refuses to send (callers show "e-mail is not
 // set up"); development prints the message to the server console instead so
 // reset links and codes can be tested locally.
@@ -68,7 +68,7 @@ export function sendMailInBackground(m: Mail, what: string): void {
   sendMail(m).catch((err) => console.error(`[mail] failed to send ${what}`, err));
 }
 
-/** "s****@signalschool.ac.th" for showing where a code was sent. */
+/** "s****@example.go.th" for showing where a code was sent. */
 export function maskEmail(email: string): string {
   const [local, domain] = email.split("@");
   if (!domain) return "***";
