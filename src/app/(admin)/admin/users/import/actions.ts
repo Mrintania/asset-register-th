@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getSettings } from "@/lib/settings";
+import { getSettings, getTerms } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
 import { logAudit } from "@/lib/audit";
@@ -55,7 +55,7 @@ export async function importUsersAction(fd: FormData): Promise<ImportResponse> {
     const parsed = parseUserImport(text, sections, {
       usernames: new Set(users.map((u) => u.username)),
       emails: new Set(users.flatMap((u) => (u.email ? [u.email] : []))),
-    });
+    }, await getTerms());
     const preview = (parsed.rows ?? []).map((r) => ({
       line: r.line,
       username: r.username,

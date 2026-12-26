@@ -2,6 +2,7 @@ import "server-only";
 import type { Role } from "@prisma/client";
 import { parseCsv } from "@/lib/csv";
 import { ROLE_LABEL, ROLES } from "@/lib/labels";
+import { DEFAULT_TERMS, roleLabel, type Terms } from "@/lib/terms";
 import { optEmail, usernameSchema } from "@/lib/user-input";
 
 // Bulk user import (admin). CSV only — Excel opens and saves the template as
@@ -12,18 +13,19 @@ import { optEmail, usernameSchema } from "@/lib/user-input";
 export const IMPORT_MAX_ROWS = 500;
 export const IMPORT_MAX_BYTES = 512 * 1024;
 
+const HINT_MARK = "ชื่อผู้ใช้ (a-z 0-9 . _ -) *";
+
 /** Template header row, in order. The Thai hint row below it is skipped on import. */
 export const IMPORT_COLUMNS = ["username", "email", "rank", "displayName", "position", "role", "section"] as const;
-export const IMPORT_HINTS = [
-  "ชื่อผู้ใช้ (a-z 0-9 . _ -) *",
+export const importHints = (t: Terms) => [
+  HINT_MARK,
   "อีเมล *",
   "ยศ/คำนำหน้า",
   "ชื่อ สกุล *",
   "ตำแหน่ง",
   `บทบาท: ${ROLES.join(" / ")} (ว่าง = STAFF)`,
-  "แผนก (รหัสหรือชื่อแผนก) — เฉพาะ SECTION",
+  `${t.section} (รหัสหรือชื่อ) — เฉพาะ SECTION`,
 ];
-const HINT_MARK = IMPORT_HINTS[0];
 
 export interface ImportSection {
   id: string;
@@ -56,11 +58,11 @@ export type ImportParse =
 const clean = (v: string | undefined) => (v ?? "").trim().replace(/^'(?=[=+\-@])/, "");
 const opt = (v: string, max: number) => (v ? v.slice(0, max) : null);
 
-function parseRole(v: string): Role | null {
+function parseRole(v: string, t: Terms): Role | null {
   if (!v) return "STAFF";
   const up = v.toUpperCase();
   if ((ROLES as string[]).includes(up)) return up as Role;
-  const byLabel = (Object.entries(ROLE_LABEL) as [Role, string][]).find(([, label]) => label === v);
+  const byLabel = (Object.entries(ROLE_LABEL) as [Role, string][]).find(([role, label]) => label === v || roleLabel(role, t) === v);
   return byLabel?.[0] ?? null;
 }
 
@@ -73,6 +75,7 @@ export function parseUserImport(
   text: string,
   sections: ImportSection[],
   taken: { usernames: Set<string>; emails: Set<string> },
+  t: Terms = DEFAULT_TERMS,
 ): ImportParse {
   const table = parseCsv(text);
   if (table.length === 0) return { ok: false, message: "ไฟล์ว่างเปล่า", issues: [], rows: [] };
@@ -127,14 +130,14 @@ export function parseUserImport(
     if (!displayName) errors.push("กรุณากรอกชื่อ สกุล");
     else if (displayName.length > 191) errors.push("ชื่อ สกุลยาวเกิน 191 ตัวอักษร");
 
-    const role = parseRole(get("role"));
+    const role = parseRole(get("role"), t);
     if (!role) errors.push(`บทบาท “${get("role")}” ไม่ถูกต้อง (ใช้ ${ROLES.join(", ")})`);
 
     let section: ImportSection | null = null;
     const sectionKey = get("section");
     if (role === "SECTION" && sectionKey) {
       section = byKey.get(sectionKey.toLowerCase()) ?? null;
-      if (!section) errors.push(`ไม่พบแผนก “${sectionKey}”`);
+      if (!section) errors.push(`ไม่พบ${t.section} “${sectionKey}”`);
     }
 
     seenUser.add(username);

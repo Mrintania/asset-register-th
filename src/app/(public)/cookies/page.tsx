@@ -1,4 +1,4 @@
-import { getSettings } from "@/lib/settings";
+import { flag, getSettings } from "@/lib/settings";
 import { ContactInfo, LegalPage } from "@/components/legal/LegalPage";
 import { COOKIE_NOTICE_KEY } from "@/components/public/cookie-notice-key";
 
@@ -102,7 +102,7 @@ export default async function CookiesPage() {
           body: (
             <p className="mb-0">
               ท่านลบหรือปิดกั้นคุกกี้ได้จากการตั้งค่าเบราว์เซอร์ (เช่น Chrome: การตั้งค่า → ความเป็นส่วนตัวและความปลอดภัย → คุกกี้)
-              การปิดกั้นคุกกี้ที่จำเป็นจะทำให้เข้าสู่ระบบส่วนเจ้าหน้าที่ไม่ได้ แต่ยังค้นหาและตรวจสอบครุภัณฑ์ในส่วนสาธารณะได้ตามปกติ
+              การปิดกั้นคุกกี้ที่จำเป็นจะทำให้เข้าสู่ระบบส่วนเจ้าหน้าที่ไม่ได้{flag(s.publicPortal) && " แต่ยังค้นหาและตรวจสอบครุภัณฑ์ในส่วนสาธารณะได้ตามปกติ"}
               หากหน่วยงานจะใช้คุกกี้ประเภทอื่นในอนาคต จะขอความยินยอมจากท่านก่อนทุกครั้ง
             </p>
           ),

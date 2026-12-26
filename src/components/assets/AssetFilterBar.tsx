@@ -1,14 +1,15 @@
+import { getTerms } from "@/lib/settings";
 import Link from "next/link";
 import type { AssetFilters } from "@/lib/asset-query";
 import { ASSET_STATUSES, STATUS_LABEL } from "@/lib/labels";
 
 /** Plain GET form — filters live in the URL, work without JS, and are shareable. */
-export function AssetFilterBar({
+export async function AssetFilterBar({
   basePath,
   filters,
   categories,
   locations,
-  searchHint = "เลขที่ใบเบิก ชื่อ ยี่ห้อ รุ่น หน่วยที่เบิก S/N ผู้รับผิดชอบ",
+  searchHint,
 }: {
   basePath: string;
   filters: AssetFilters;
@@ -16,6 +17,7 @@ export function AssetFilterBar({
   locations: { id: string; locationName: string }[];
   searchHint?: string;
 }) {
+  const t = await getTerms();
   const active = !!(filters.q || filters.status || filters.category || filters.location);
   return (
     <form method="get" action={basePath} className="filters card card-body mb-3">
@@ -28,7 +30,7 @@ export function AssetFilterBar({
             <span className="input-group-text">
               <i className="bi bi-search" />
             </span>
-            <input id="q" name="q" className="form-control" placeholder={searchHint} defaultValue={filters.q ?? ""} />
+            <input id="q" name="q" className="form-control" placeholder={searchHint ?? `${t.assetCode} ชื่อ ยี่ห้อ รุ่น หน่วยที่เบิก S/N ผู้รับผิดชอบ`} defaultValue={filters.q ?? ""} />
           </div>
         </div>
         <div className="col-6 col-md-4 col-lg-2">
@@ -59,7 +61,7 @@ export function AssetFilterBar({
         </div>
         <div className="col-12 col-md-4 col-lg-2">
           <label className="form-label small mb-1" htmlFor="location">
-            แผนก
+            {t.section}
           </label>
           <select id="location" name="location" className="form-select" defaultValue={filters.location ?? ""}>
             <option value="">ทั้งหมด</option>

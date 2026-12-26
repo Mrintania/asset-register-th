@@ -29,7 +29,7 @@ export function toActionError(err: unknown): ActionResult<never> {
     return fail("ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบ", fieldErrors);
   }
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    if (err.code === "P2002") return fail("ข้อมูลซ้ำกับที่มีอยู่แล้ว (เช่น เลขที่ใบเบิก)");
+    if (err.code === "P2002") return fail("ข้อมูลซ้ำกับที่มีอยู่แล้ว");
     if (err.code === "P2003") return fail("ไม่สามารถลบได้ เพราะมีข้อมูลอื่นอ้างอิงอยู่");
     if (err.code === "P2025") return fail("ไม่พบข้อมูล อาจถูกลบไปแล้ว");
   }

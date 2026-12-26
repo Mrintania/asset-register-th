@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- QR is an SVG route */
+import { flag, getSettings } from "@/lib/settings";
+import { showsRequisitionNo, termsOf } from "@/lib/terms";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -18,6 +20,9 @@ import { deleteAsset } from "../actions";
 const HISTORY = 100;
 
 export default async function AssetDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const s = await getSettings();
+  const t = termsOf(s);
+  const portal = flag(s.publicPortal);
   const user = await requireUser("asset:read");
   const { id } = await params;
   const [a, audit] = await Promise.all([
@@ -49,12 +54,13 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const code = encodeURIComponent(a.assetCode);
 
   const info: [string, React.ReactNode][] = [
-    ["เลขที่ใบเบิก", <code key="c">{a.assetCode}</code>],
+    [t.assetCode, <code key="c">{a.assetCode}</code>],
     ["หมวดหมู่", `${a.category.icon} ${a.category.categoryName}`],
     ["ยี่ห้อ / รุ่น", [a.brand, a.model].filter(Boolean).join(" / ") || "-"],
     ["หมายเลขเครื่อง (S/N)", a.serialNumber || "-"],
     ["หน่วยที่เบิก", a.requisitionUnit || "-"],
-    ["แผนกที่เบิก", [a.location.locationName, a.location.building, a.location.room].filter(Boolean).join(" · ")],
+    [`${t.section}ที่เบิก`, [a.location.locationName, a.location.building, a.location.room].filter(Boolean).join(" · ")],
+    ...(showsRequisitionNo(t) ? ([["เลขที่ใบเบิก", a.requisitionNo || "-"]] as [string, React.ReactNode][]) : []),
     ["ผู้รับผิดชอบ", a.responsiblePerson || "-"],
     ["สภาพ", CONDITION_LABEL[a.condition]],
     ["วันที่ได้มา", thaiDate(a.acquisitionDate)],
@@ -135,7 +141,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 <div className="text-secondary">รหัสตรวจสอบ</div>
                 <div className="fs-5 fw-medium font-monospace">{a.verificationCode}</div>
                 <Link href={`/verify/${a.verificationCode}`} target="_blank" className="small">
-                  {a.category.isPublic ? "เปิดหน้าตรวจสอบสาธารณะ" : "เปิดหน้าตรวจสอบ (เฉพาะผู้เข้าสู่ระบบ)"}{" "}
+                  {portal && a.category.isPublic ? "เปิดหน้าตรวจสอบสาธารณะ" : "เปิดหน้าตรวจสอบ (เฉพาะผู้เข้าสู่ระบบ)"}{" "}
                   <i className="bi bi-box-arrow-up-right" />
                 </Link>
               </div>

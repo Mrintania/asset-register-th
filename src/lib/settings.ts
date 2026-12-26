@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { LruCache } from "@/lib/lru-cache";
+import { DEFAULT_TERMS, termsOf, type Terms } from "@/lib/terms";
 
 export const SETTING_DEFAULTS = {
   systemName: "ระบบบริหารจัดการครุภัณฑ์",
@@ -23,12 +24,20 @@ export const SETTING_DEFAULTS = {
   approvedBy: "",
   approvedByPosition: "",
   footerNote: "",
+  // The organisation's own words (src/lib/terms.ts)
+  termAssetCode: DEFAULT_TERMS.assetCode,
+  termSection: DEFAULT_TERMS.section,
+  // "auto" | "manual", and the pattern as JSON (src/lib/asset-number.ts)
+  assetNumberMode: "manual",
+  assetNumberPattern: "",
+  // "false" closes the public portal: nothing about any asset without signing in
+  publicPortal: "true",
   // What anonymous visitors may see
   publicShowPrice: "false",
   publicShowFunding: "false",
   publicShowSerial: "true",
   publicShowResponsible: "true",
-} as const;
+} as const satisfies Record<string, string>;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 export type Settings = Record<SettingKey, string>;
@@ -57,5 +66,7 @@ export function invalidateSettings(): void {
 
 /** Name for tight spots: the abbreviation when set. */
 export const shortName = (s: Settings) => s.organizationShort || s.organizationName;
+
+export const getTerms = async (): Promise<Terms> => termsOf(await getSettings());
 
 export const flag = (v: string) => v === "true";

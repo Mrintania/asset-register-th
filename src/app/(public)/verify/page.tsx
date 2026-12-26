@@ -1,9 +1,13 @@
+import { getTerms } from "@/lib/settings";
+import { requirePortal } from "@/lib/portal";
 import { redirect } from "next/navigation";
 import { QrScanButton } from "@/components/assets/QrScanButton";
 
 export const metadata = { title: "ตรวจสอบครุภัณฑ์" };
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
+  await requirePortal(null);
+  const t = await getTerms();
   const code = (await searchParams).code?.trim();
   if (code) redirect(`/verify/${encodeURIComponent(code.slice(0, 64))}`);
   return (
@@ -12,7 +16,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
         <div className="card-body p-4 p-md-5 text-center">
           <i className="bi bi-patch-check text-success verify-badge" />
           <h1 className="h4 mt-2">ตรวจสอบครุภัณฑ์</h1>
-          <p className="text-secondary">กรอกรหัสตรวจสอบจากป้าย QR หรือเลขที่ใบเบิก หรือสแกนป้ายด้วยกล้อง</p>
+          <p className="text-secondary">กรอกรหัสตรวจสอบจากป้าย QR หรือ{t.assetCode} หรือสแกนป้ายด้วยกล้อง</p>
           <form method="get" className="d-flex gap-2">
             <input name="code" className="form-control form-control-lg" placeholder="เช่น K7Q2-M9TX-4P" autoFocus required />
             <button className="btn btn-success btn-lg text-nowrap">ตรวจสอบ</button>

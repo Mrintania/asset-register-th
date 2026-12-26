@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { assetWhere, type AssetFilters } from "@/lib/asset-query";
 import { getSettings, type Settings } from "@/lib/settings";
+import { termsOf } from "@/lib/terms";
 import { STATUS_LABEL } from "@/lib/labels";
 import { currentFiscalYearBE } from "@/lib/thai-date";
 import { logAudit, type Actor } from "@/lib/audit";
@@ -13,6 +14,7 @@ export interface ReportRow {
   no: number;
   id: string;
   assetCode: string;
+  requisitionNo: string;
   assetName: string;
   categoryName: string;
   brandModel: string;
@@ -55,6 +57,7 @@ export async function loadReport(f: AssetFilters, user: ScopeUser): Promise<Repo
       select: {
         id: true,
         assetCode: true,
+        requisitionNo: true,
         assetName: true,
         brand: true,
         model: true,
@@ -85,7 +88,7 @@ export async function loadReport(f: AssetFilters, user: ScopeUser): Promise<Repo
     f.q && `คำค้น “${f.q}”`,
     f.status && `สถานะ: ${STATUS_LABEL[f.status]}`,
     cat && `หมวด: ${cat.categoryName}`,
-    loc && `แผนก: ${loc.locationName}`,
+    loc && `${termsOf(settings).section}: ${loc.locationName}`,
   ].filter(Boolean);
 
   return {
@@ -93,6 +96,7 @@ export async function loadReport(f: AssetFilters, user: ScopeUser): Promise<Repo
       no: i + 1,
       id: a.id,
       assetCode: a.assetCode,
+      requisitionNo: a.requisitionNo ?? "",
       assetName: a.assetName,
       categoryName: a.category.categoryName,
       brandModel: [a.brand, a.model].filter(Boolean).join(" / "),

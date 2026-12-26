@@ -1,5 +1,6 @@
 "use client";
 
+import { useTerms } from "@/components/ui/TermsProvider";
 import Link from "next/link";
 import { ActionForm, Field, SubmitButton } from "@/components/ui/ActionForm";
 import { personName } from "@/lib/labels";
@@ -30,14 +31,15 @@ export interface SectionUserOption extends SectionMember {
 }
 
 function ManagerPicker({ value, users }: { value: SectionValues | null; users: SectionUserOption[] }) {
+  const t = useTerms();
   return (
     <fieldset className="mb-3">
-      <legend className="form-label fs-6 mb-1">ผู้ดูแลแผนก</legend>
+      <legend className="form-label fs-6 mb-1">ผู้ดูแล{t.section}</legend>
       {/* Tells the server this list was shown, so all-unticked means "remove all". */}
       <input type="hidden" name="managersSubmitted" value="1" />
       {users.length === 0 ? (
         <div className="small text-secondary">
-          ยังไม่มีผู้ใช้บทบาท “เจ้าหน้าที่แผนก” — เพิ่มได้ที่หน้า <Link href="/admin/users">ผู้ใช้งาน</Link>
+          ยังไม่มีผู้ใช้บทบาท “เจ้าหน้าที่{t.section}” — เพิ่มได้ที่หน้า <Link href="/admin/users">ผู้ใช้งาน</Link>
         </div>
       ) : (
         <div className="border rounded p-2" style={{ maxHeight: 220, overflowY: "auto" }}>
@@ -56,14 +58,14 @@ function ManagerPicker({ value, users }: { value: SectionValues | null; users: S
                 <label className="form-check-label small" htmlFor={`mgr-${u.id}`}>
                   {personName(u)} <span className="text-secondary">({u.username})</span>
                   {!u.isActive && <span className="badge text-bg-secondary ms-1">ระงับ</span>}
-                  {elsewhere && <div className="text-warning-emphasis">ปัจจุบันดูแล: {u.sectionName} — เลือกแล้วจะย้ายมาแผนกนี้</div>}
+                  {elsewhere && <div className="text-warning-emphasis">ปัจจุบันดูแล: {u.sectionName} — เลือกแล้วจะย้ายมา{t.section}นี้</div>}
                 </label>
               </div>
             );
           })}
         </div>
       )}
-      <div className="form-text">ผู้ใช้ที่เลือกจะเห็นและจัดการได้เฉพาะครุภัณฑ์ของแผนกนี้</div>
+      <div className="form-text">ผู้ใช้ที่เลือกจะเห็นและจัดการได้เฉพาะครุภัณฑ์ของ{t.section}นี้</div>
     </fieldset>
   );
 }
@@ -76,6 +78,7 @@ export function SectionForm({
   /** null → the viewer may not assign users (not `user:manage`); list is read-only. */
   sectionUsers: SectionUserOption[] | null;
 }) {
+  const t = useTerms();
   return (
     <ActionForm
       key={value?.id ?? "new"}
@@ -83,7 +86,7 @@ export function SectionForm({
       resetOnSuccess={!value}
       successRedirect={value ? "/admin/sections" : undefined}
     >
-      <Field name="locationName" label="ชื่อแผนก" required>
+      <Field name="locationName" label={`ชื่อ${t.section}`} required>
         <input id="locationName" name="locationName" className="form-control" defaultValue={value?.locationName} />
       </Field>
       <div className="row g-2">
@@ -98,19 +101,19 @@ export function SectionForm({
         <ManagerPicker value={value} users={sectionUsers} />
       ) : (
         <div className="mb-3">
-          <div className="form-label mb-1">ผู้ดูแลแผนก</div>
+          <div className="form-label mb-1">ผู้ดูแล{t.section}</div>
           <div className="small">{value?.members.map(personName).join(", ") || "-"}</div>
           <div className="form-text">กำหนดได้โดยผู้ดูแลระบบเท่านั้น</div>
         </div>
       )}
-      <Field name="code" label="รหัสแผนก" hint="ไม่บังคับ">
+      <Field name="code" label={`รหัส${t.section}`} hint="ไม่บังคับ — ใช้ประกอบเลขครุภัณฑ์ได้">
         <input id="code" name="code" className="form-control" defaultValue={value?.code ?? ""} />
       </Field>
       <Field name="note" label="หมายเหตุ">
         <textarea id="note" name="note" className="form-control" rows={2} defaultValue={value?.note ?? ""} />
       </Field>
       <div className="d-flex gap-2">
-        <SubmitButton icon="bi-save">{value ? "บันทึกการแก้ไข" : "เพิ่มแผนก"}</SubmitButton>
+        <SubmitButton icon="bi-save">{value ? "บันทึกการแก้ไข" : `เพิ่ม${t.section}`}</SubmitButton>
         {value && (
           <Link href="/admin/sections" className="btn btn-light">
             ยกเลิก

@@ -4,12 +4,14 @@ import { prisma } from "@/lib/db";
 import { LruCache } from "@/lib/lru-cache";
 import { purgeCdn } from "@/lib/cdn";
 import { renameStoredImage } from "@/lib/storage";
+import { flag, getSettings } from "@/lib/settings";
 import { fileUrl } from "@/lib/storage-url";
 
 /**
  * Who may fetch a stored photo:
  *  - "public": a live asset in a public category uses it
- *  - "staff":  only restricted, deleted or no assets use it (deny by default)
+ *  - "staff":  only restricted, deleted or no assets use it (deny by default),
+ *              or the public portal is closed
  *
  * A list page requests ~20 thumbnails at once, so verdicts are cached briefly.
  * Writes that can change a verdict (asset edit/delete, category visibility)
@@ -21,6 +23,7 @@ const verdicts = new LruCache<FileAccess>(5_000, 30_000);
 
 export function fileAccess(name: string): Promise<FileAccess> {
   return verdicts.getOrSet(name, async () => {
+    if (!flag((await getSettings()).publicPortal)) return "staff";
     const live = await prisma.asset.count({
       where: {
         OR: [{ imageFileName: name }, { thumbFileName: name }],

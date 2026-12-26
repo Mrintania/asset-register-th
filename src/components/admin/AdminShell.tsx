@@ -9,9 +9,12 @@ import Offcanvas from "react-bootstrap/Offcanvas";
 import type { Role } from "@prisma/client";
 import { can, type Capability } from "@/lib/rbac";
 import { OrgLogo } from "@/components/ui/OrgLogo";
-import { ROLE_LABEL } from "@/lib/labels";
+import { useTerms } from "@/components/ui/TermsProvider";
+import { roleLabel } from "@/lib/terms";
 
 type NavItem = { href: string; label: string; icon: string; cap: Capability };
+
+const SECTIONS = "/admin/sections"; // labelled with the organisation's own word
 
 const NAV: { group: string; items: NavItem[] }[] = [
   {
@@ -32,7 +35,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: "ข้อมูลหลัก",
     items: [
       { href: "/admin/categories", label: "หมวดหมู่", icon: "bi-tags", cap: "master:read" },
-      { href: "/admin/sections", label: "แผนก", icon: "bi-diagram-3", cap: "master:read" },
+      { href: SECTIONS, label: "", icon: "bi-diagram-3", cap: "master:read" },
     ],
   },
   {
@@ -57,6 +60,7 @@ function initial(name: string): string {
 
 function NavLinks({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
   const path = usePathname();
+  const t = useTerms();
   return (
     <nav className="admin-nav" aria-label="เมนูระบบจัดการ">
       {NAV.map(({ group, items }) => {
@@ -76,7 +80,7 @@ function NavLinks({ role, onNavigate }: { role: Role; onNavigate?: () => void })
                   onClick={onNavigate}
                 >
                   <i className={`bi ${n.icon}`} aria-hidden />
-                  <span className="text-truncate">{n.label}</span>
+                  <span className="text-truncate">{n.href === SECTIONS ? t.section : n.label}</span>
                 </Link>
               );
             })}
@@ -107,6 +111,7 @@ export function AdminShell({
   displayName,
   sectionName,
   brandInfo,
+  portal,
   logout,
   children,
 }: {
@@ -114,9 +119,11 @@ export function AdminShell({
   displayName: string;
   sectionName: string | null;
   brandInfo: { logo: string; systemName: string; orgName: string };
+  portal: boolean;
   logout: () => Promise<void>;
   children: React.ReactNode;
 }) {
+  const t = useTerms();
   const [open, setOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const path = usePathname();
@@ -147,7 +154,7 @@ export function AdminShell({
         <div className="min-w-0 lh-sm">
           <div className="small fw-medium text-truncate">{displayName}</div>
           <div className="admin-userbox-role text-truncate">
-            {ROLE_LABEL[role]}
+            {roleLabel(role, t)}
             {sectionName && <> · {sectionName}</>}
           </div>
         </div>
@@ -162,9 +169,11 @@ export function AdminShell({
         >
           <i className="bi bi-person-gear" />
         </Link>
-        <Link href="/" className="admin-userbox-btn" title="หน้าสาธารณะ" aria-label="หน้าสาธารณะ">
-          <i className="bi bi-globe2" />
-        </Link>
+        {portal && (
+          <Link href="/" className="admin-userbox-btn" title="หน้าสาธารณะ" aria-label="หน้าสาธารณะ">
+            <i className="bi bi-globe2" />
+          </Link>
+        )}
         <button className="admin-userbox-btn admin-userbox-logout flex-grow-1" type="button" onClick={askLogout}>
           <i className="bi bi-box-arrow-right me-1" />
           ออกจากระบบ
@@ -197,7 +206,7 @@ export function AdminShell({
             {current && current.href !== "/admin" && (
               <>
                 <i className="bi bi-chevron-right" style={{ fontSize: ".7rem" }} aria-hidden />
-                <span className="text-body fw-medium text-truncate">{current.label}</span>
+                <span className="text-body fw-medium text-truncate">{current.href === SECTIONS ? t.section : current.label}</span>
               </>
             )}
           </div>

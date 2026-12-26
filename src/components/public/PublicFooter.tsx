@@ -9,7 +9,7 @@ const QUICK_LINKS = [
   { href: "/login", label: "เข้าสู่ระบบเจ้าหน้าที่" },
 ] as const;
 
-export function PublicFooter({ logo, systemName, orgName, footerNote }: { logo: string; systemName: string; orgName: string; footerNote?: string }) {
+export function PublicFooter({ logo, systemName, orgName, footerNote, portal }: { logo: string; systemName: string; orgName: string; footerNote?: string; portal: boolean }) {
   return (
     <footer className="public-footer mt-5">
       <div className="container py-5">
@@ -25,13 +25,14 @@ export function PublicFooter({ logo, systemName, orgName, footerNote }: { logo: 
               </div>
             </div>
             <p className="small mb-0" style={{ maxWidth: 460 }}>
-              {footerNote || "ระบบบันทึก ตรวจสอบ ติดตาม และบริหารจัดการครุภัณฑ์ — ประชาชนและผู้ใช้งานทั่วไปตรวจสอบข้อมูลได้โดยไม่ต้องเข้าสู่ระบบ"}
+              {footerNote ||
+                `ระบบบันทึก ตรวจสอบ ติดตาม และบริหารจัดการครุภัณฑ์${portal ? " — ประชาชนและผู้ใช้งานทั่วไปตรวจสอบข้อมูลได้โดยไม่ต้องเข้าสู่ระบบ" : ""}`}
             </p>
           </div>
           <div className="col-sm-6 col-lg-3">
             <h2 className="public-footer-heading">ลิงก์ด่วน</h2>
             <ul className="list-unstyled small d-grid gap-2 mb-0">
-              {QUICK_LINKS.map((l) => (
+              {QUICK_LINKS.filter((l) => portal || l.href === "/login").map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="public-footer-link">
                     {l.label}

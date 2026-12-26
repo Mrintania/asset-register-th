@@ -1,7 +1,9 @@
+import { getTerms } from "@/lib/settings";
+import { roleLabel } from "@/lib/terms";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
-import { personName, ROLE_LABEL } from "@/lib/labels";
+import { personName } from "@/lib/labels";
 import { ARGON2_PREFIX } from "@/lib/password";
 import { thaiDateTime } from "@/lib/thai-date";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -14,6 +16,7 @@ import { deleteUser, resetMfa, revokeSessions, sendPasswordLink, unlockUser } fr
 export const metadata = { title: "ผู้ใช้งาน" };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  const t = await getTerms();
   const me = await requireUser("user:manage");
   const { edit } = await searchParams;
   const now = new Date();
@@ -96,7 +99,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                         </td>
                         <td>
                           <span className={`badge ${u.role === "ADMIN" ? "text-bg-primary" : "text-bg-light border"}`}>
-                            {ROLE_LABEL[u.role]}
+                            {roleLabel(u.role, t)}
                           </span>
                           {!u.isActive && <span className="badge text-bg-secondary ms-1">ระงับ</span>}
                           {!u.hasPassword && <span className="badge text-bg-warning ms-1">ไม่มีรหัสผ่าน</span>}
@@ -109,7 +112,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                           )}
                           {u.role === "SECTION" && (
                             <div className={`small ${u.section ? "text-secondary" : "text-danger"}`}>
-                              {u.section?.locationName ?? "ยังไม่กำหนดแผนก"}
+                              {u.section?.locationName ?? `ยังไม่กำหนด${t.section}`}
                             </div>
                           )}
                         </td>
@@ -219,8 +222,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="small text-secondary mt-3">
             <strong>บทบาท:</strong> ผู้ดูแลระบบ = ทุกอย่าง · เจ้าหน้าที่พัสดุ = บันทึก/แก้ไขทะเบียน ย้าย ยืม-คืน ซ่อม ·
-            ผู้ตรวจสอบ = ดูข้อมูลทั้งหมดและออกรายงาน · เจ้าหน้าที่แผนก = เห็นและจัดการได้เฉพาะครุภัณฑ์ของแผนกตนเอง
-            (ยืม-คืน แจ้งซ่อม รายงาน) ย้ายข้ามแผนกไม่ได้
+            ผู้ตรวจสอบ = ดูข้อมูลทั้งหมดและออกรายงาน · เจ้าหน้าที่{t.section} = เห็นและจัดการได้เฉพาะครุภัณฑ์ของ{t.section}ตนเอง
+            (ยืม-คืน แจ้งซ่อม รายงาน) ย้ายข้าม{t.section}ไม่ได้
           </div>
         </div>
       </div>

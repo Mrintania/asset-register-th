@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCsv, toCsv } from "@/lib/csv";
-import { IMPORT_COLUMNS, IMPORT_HINTS, parseUserImport } from "@/lib/user-import";
+import { IMPORT_COLUMNS, importHints, parseUserImport } from "@/lib/user-import";
+import { DEFAULT_TERMS } from "@/lib/terms";
 
 const sections = [{ id: "s1", code: "COM", locationName: "แผนกวิชาคอมพิวเตอร์" }];
 const none = { usernames: new Set<string>(), emails: new Set<string>() };
@@ -21,7 +22,7 @@ describe("parseCsv", () => {
 });
 
 describe("parseUserImport", () => {
-  const file = (...rows: string[][]) => toCsv([...IMPORT_COLUMNS], [IMPORT_HINTS, ...rows]);
+  const file = (...rows: string[][]) => toCsv([...IMPORT_COLUMNS], [importHints(DEFAULT_TERMS), ...rows]);
 
   it("accepts the template's own examples", () => {
     const r = parseUserImport(

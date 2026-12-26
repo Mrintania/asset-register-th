@@ -1,5 +1,6 @@
 "use client";
 
+import { useTerms } from "@/components/ui/TermsProvider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { MovementAction } from "@prisma/client";
@@ -33,6 +34,7 @@ export function MovementForm({
 }) {
   const [action, setAction] = useState<MovementAction>(allowed[0]);
   const router = useRouter();
+  const t = useTerms();
   const needsLocation = action === "TRANSFER" || (action === "RETURN" && locations.length > 0);
 
   return (
@@ -61,12 +63,12 @@ export function MovementForm({
       {needsLocation && (
         <Field
           name="toLocationId"
-          label={action === "TRANSFER" ? "แผนกปลายทาง" : "คืนที่แผนก"}
+          label={action === "TRANSFER" ? `${t.section}ปลายทาง` : `คืนที่${t.section}`}
           required={action === "TRANSFER"}
-          hint={action === "RETURN" ? "เว้นว่าง = คืนที่แผนกเดิม" : undefined}
+          hint={action === "RETURN" ? `เว้นว่าง = คืนที่${t.section}เดิม` : undefined}
         >
           <select id="toLocationId" name="toLocationId" className="form-select" defaultValue="">
-            <option value="">{action === "TRANSFER" ? "— เลือกแผนก —" : "— แผนกเดิม —"}</option>
+            <option value="">{action === "TRANSFER" ? `— เลือก${t.section} —` : `— ${t.section}เดิม —`}</option>
             {locations
               .filter((l) => action !== "TRANSFER" || l.id !== currentLocationId)
               .map((l) => (

@@ -1,7 +1,9 @@
+import { getTerms } from "@/lib/settings";
+import { roleLabel } from "@/lib/terms";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
-import { ROLE_LABEL, ROLES } from "@/lib/labels";
+import { ROLES } from "@/lib/labels";
 import { canSendMail } from "@/lib/mail";
 import { allowedDomain, googleConfigured } from "@/lib/google";
 import { IMPORT_MAX_ROWS } from "@/lib/user-import";
@@ -11,6 +13,7 @@ import { ImportForm } from "./ImportForm";
 export const metadata = { title: "นำเข้าผู้ใช้" };
 
 export default async function ImportUsersPage() {
+  const t = await getTerms();
   await requireUser("user:manage");
   const sections = await prisma.assetLocation.findMany({
     where: { isDemo: false },
@@ -66,7 +69,7 @@ export default async function ImportUsersPage() {
               {ROLES.map((r) => (
                 <li key={r} className="list-group-item d-flex justify-content-between">
                   <code>{r}</code>
-                  <span>{ROLE_LABEL[r]}</span>
+                  <span>{roleLabel(r, t)}</span>
                 </li>
               ))}
             </ul>
@@ -74,7 +77,7 @@ export default async function ImportUsersPage() {
           <div className="card">
             <div className="card-header fw-medium">ค่าในคอลัมน์ section (เฉพาะ SECTION)</div>
             <ul className="list-group list-group-flush small" style={{ maxHeight: 320, overflow: "auto" }}>
-              {sections.length === 0 && <li className="list-group-item text-secondary">ยังไม่มีแผนก</li>}
+              {sections.length === 0 && <li className="list-group-item text-secondary">ยังไม่มี{t.section}</li>}
               {sections.map((s) => (
                 <li key={s.id} className="list-group-item d-flex justify-content-between gap-2">
                   <span>{s.locationName}</span>

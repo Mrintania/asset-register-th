@@ -1,6 +1,7 @@
+import { requirePortal } from "@/lib/portal";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { getSettings, getTerms } from "@/lib/settings";
 import { assetSelect, assetWhere, filterParams, PAGE_SIZE, parseFilters } from "@/lib/asset-query";
 import { assetStats } from "@/lib/stats";
 import { AssetFilterBar } from "@/components/assets/AssetFilterBar";
@@ -17,7 +18,9 @@ export default async function PublicAssets({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requirePortal("/admin/assets");
   const settings = await getSettings();
+  const t = await getTerms();
   const f = parseFilters(await searchParams);
   const where = assetWhere(f, { publicView: settings });
   const [total, rows, categories, locations, s] = await Promise.all([
@@ -38,7 +41,7 @@ export default async function PublicAssets({
     assetStats({ withValue: false, publicOnly: true }),
   ]);
   const showResp = settings.publicShowResponsible === "true";
-  const searchHint = ["เลขที่ใบเบิก ชื่อ ยี่ห้อ รุ่น หน่วยที่เบิก", settings.publicShowSerial === "true" && "S/N", showResp && "ผู้รับผิดชอบ"]
+  const searchHint = [`${t.assetCode} ชื่อ ยี่ห้อ รุ่น หน่วยที่เบิก`, settings.publicShowSerial === "true" && "S/N", showResp && "ผู้รับผิดชอบ"]
     .filter(Boolean)
     .join(" ");
 
@@ -59,7 +62,7 @@ export default async function PublicAssets({
           <StatCard label="ยืม / ซ่อม" value={s.status.BORROWED + s.status.IN_REPAIR} icon="bi-arrow-repeat" variant="warning" />
         </div>
         <div className="col-6 col-lg-3">
-          <StatCard label="หมวด / แผนก" value={`${s.categories} / ${s.locations}`} icon="bi-diagram-3" variant="info" />
+          <StatCard label={`หมวด / ${t.section}`} value={`${s.categories} / ${s.locations}`} icon="bi-diagram-3" variant="info" />
         </div>
       </div>
       <AssetFilterBar basePath="/assets" filters={f} categories={categories} locations={locations} searchHint={searchHint} />

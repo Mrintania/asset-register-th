@@ -1,20 +1,25 @@
 "use server";
 
+import { after } from "next/server";
+import { parsePattern } from "@/lib/asset-number";
+import { hideAssetPhotos, invalidateFileAccess } from "@/lib/file-access";
+import { PUBLIC_ASSET } from "@/lib/scope";
+import { TERM_MAX } from "@/lib/terms";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
 import { logAudit } from "@/lib/audit";
-import { invalidateSettings, SETTING_DEFAULTS, SETTING_KEYS, type SettingKey } from "@/lib/settings";
+import { invalidateSettings, SETTING_DEFAULTS, SETTING_KEYS, getTerms, type SettingKey } from "@/lib/settings";
 import { invalidatePublicStats } from "@/lib/stats";
-import { invalidateFileAccess } from "@/lib/file-access";
 import { clearDemo, createDemo, DemoConflictError, demoExists } from "@/lib/demo";
 import { deleteStoredFiles, ImageRejectedError, saveLogo } from "@/lib/storage";
 import { fail, ok, toActionError, type ActionResult } from "@/lib/action";
 
-// The emblem has its own form (uploadLogoAction), so this one must not blank it.
-const FORM_KEYS = SETTING_KEYS.filter((k) => k !== "logoFile");
-const BOOL_KEYS: SettingKey[] = ["publicShowPrice", "publicShowFunding", "publicShowSerial", "publicShowResponsible"];
+// Saved by their own forms below, so this one must not blank them.
+const OTHER_FORMS: SettingKey[] = ["logoFile", "assetNumberMode", "assetNumberPattern"];
+const FORM_KEYS = SETTING_KEYS.filter((k) => !OTHER_FORMS.includes(k));
+const BOOL_KEYS: SettingKey[] = ["publicPortal", "publicShowPrice", "publicShowFunding", "publicShowSerial", "publicShowResponsible"];
 
 export async function saveSettings(fd: FormData): Promise<ActionResult> {
   try {
@@ -27,6 +32,7 @@ export async function saveSettings(fd: FormData): Promise<ActionResult> {
         if (key === "fiscalYear" && value && !/^\d{4}$/.test(value)) value = "";
         if (key === "contactEmail" && value && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(value)) value = "";
         if ((key === "systemName" || key === "organizationName") && !value) value = SETTING_DEFAULTS[key];
+        if (key === "termAssetCode" || key === "termSection") value = value.slice(0, TERM_MAX) || SETTING_DEFAULTS[key];
         value = value.slice(0, 1000);
         if ((current[key] ?? SETTING_DEFAULTS[key]) !== value) changed.push(key);
         return prisma.assetSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
@@ -34,9 +40,32 @@ export async function saveSettings(fd: FormData): Promise<ActionResult> {
     );
     invalidateSettings();
     invalidatePublicStats();
+    invalidateFileAccess();
+    // Closed: photos cached under their public URLs must stop resolving. The
+    // access check already refuses them, so this can finish after the reply.
+    if (changed.includes("publicPortal") && fd.get("publicPortal") !== "on") after(() => hideAssetPhotos(PUBLIC_ASSET));
     await logAudit({ action: "ตั้งค่าระบบ", entityType: "SETTINGS", detail: { changed }, actor: user });
     revalidatePath("/", "layout");
     return ok(changed.length ? "บันทึกการตั้งค่าแล้ว" : "ไม่มีการเปลี่ยนแปลง");
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function saveNumberPattern(fd: FormData): Promise<ActionResult> {
+  try {
+    const user = await assertUser("settings:write");
+    const mode = fd.get("assetNumberMode") === "auto" ? "auto" : "manual";
+    const pattern = parsePattern(String(fd.get("assetNumberPattern") ?? ""));
+    if (mode === "auto" && !pattern) return fail("รูปแบบเลขยังไม่ถูกต้อง กรุณาตรวจสอบ");
+    const values = { assetNumberMode: mode, ...(pattern ? { assetNumberPattern: JSON.stringify(pattern) } : {}) };
+    await prisma.$transaction(
+      Object.entries(values).map(([key, value]) => prisma.assetSetting.upsert({ where: { key }, create: { key, value }, update: { value } })),
+    );
+    invalidateSettings();
+    await logAudit({ action: "ตั้งค่าระบบ", entityType: "SETTINGS", detail: { changed: Object.keys(values), ...values }, actor: user });
+    revalidatePath("/admin/settings");
+    return ok("บันทึกรูปแบบแล้ว มีผลกับรายการที่เพิ่มใหม่");
   } catch (e) {
     return toActionError(e);
   }
@@ -76,6 +105,7 @@ export async function removeLogoAction(): Promise<ActionResult> {
 
 export async function createDemoAction(): Promise<ActionResult> {
   try {
+    const t = await getTerms();
     const user = await assertUser("demo:manage");
     if (await demoExists(prisma)) return fail("มีข้อมูล Demo อยู่แล้ว — ล้างของเดิมก่อนสร้างใหม่");
     const r = await createDemo(prisma);
@@ -83,7 +113,7 @@ export async function createDemoAction(): Promise<ActionResult> {
     await logAudit({ action: "สร้าง Demo", entityType: "DEMO", detail: r, actor: user });
     revalidatePath("/", "layout");
     return ok(
-      `สร้างข้อมูลสาธิตแล้ว: ${r.sections} แผนก ครุภัณฑ์ ${r.assets} รายการ และเจ้าหน้าที่แผนก ${r.users} บัญชี (ปิดใช้งานไว้)`,
+      `สร้างข้อมูลสาธิตแล้ว: ${r.sections} ${t.section} ครุภัณฑ์ ${r.assets} รายการ และเจ้าหน้าที่${t.section} ${r.users} บัญชี (ปิดใช้งานไว้)`,
     );
   } catch (e) {
     if (e instanceof DemoConflictError) return fail(e.message);
@@ -105,7 +135,7 @@ export async function clearDemoAction(): Promise<ActionResult> {
   } catch (e) {
     if (e instanceof DemoConflictError) return fail(e.message);
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003")
-      return fail("ล้างไม่ได้: มีครุภัณฑ์จริงอ้างอิงหมวดหมู่/แผนกของ Demo อยู่ กรุณาย้ายครุภัณฑ์นั้นก่อน");
+      return fail(`ล้างไม่ได้: มีครุภัณฑ์จริงอ้างอิงหมวดหมู่/${(await getTerms()).section}ของ Demo อยู่ กรุณาย้ายครุภัณฑ์นั้นก่อน`);
     return toActionError(e);
   }
 }

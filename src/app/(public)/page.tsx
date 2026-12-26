@@ -1,33 +1,36 @@
+import { requirePortal } from "@/lib/portal";
 import Link from "next/link";
 import { assetStats } from "@/lib/stats";
 import { OrgLogo } from "@/components/ui/OrgLogo";
 import { logoUrl } from "@/lib/storage-url";
-import { getSettings } from "@/lib/settings";
+import type { Terms } from "@/lib/terms";
+import { getSettings, getTerms } from "@/lib/settings";
 import { ASSET_STATUSES, STATUS_LABEL, STATUS_VARIANT } from "@/lib/labels";
 import { AdminPortalCard } from "@/components/public/AdminPortalCard";
 import { PortalCardBody } from "@/components/public/PortalCardBody";
 import { QrScanButton } from "@/components/assets/QrScanButton";
-import { currentUser } from "@/lib/guard";
 
 const num = (n: number) => n.toLocaleString("th-TH");
 
 /** Quick filters under the hero search box. */
 const QUICK_STATUSES = ["ACTIVE", "BORROWED", "IN_REPAIR", "DAMAGED"] as const;
 
-const STEPS = [
-  { icon: "bi-qr-code-scan", title: "สแกนหรือค้นหา", text: "สแกน QR บนป้ายครุภัณฑ์ หรือพิมพ์เลขที่ใบเบิก ชื่อ ยี่ห้อ รุ่น" },
-  { icon: "bi-card-checklist", title: "ดูรายละเอียด", text: "รูปภาพจริง สถานะ หมวดหมู่ แผนกที่รับผิดชอบ และข้อมูลจำเพาะ" },
+const steps = (t: Terms) => [
+  { icon: "bi-qr-code-scan", title: "สแกนหรือค้นหา", text: `สแกน QR บนป้ายครุภัณฑ์ หรือพิมพ์${t.assetCode} ชื่อ ยี่ห้อ รุ่น` },
+  { icon: "bi-card-checklist", title: "ดูรายละเอียด", text: `รูปภาพจริง สถานะ หมวดหมู่ ${t.section}ที่รับผิดชอบ และข้อมูลจำเพาะ` },
   { icon: "bi-patch-check", title: "ยืนยันความถูกต้อง", text: "ตรวจรหัสตรวจสอบเทียบกับทะเบียน เพื่อยืนยันว่าป้ายเป็นของจริง" },
-] as const;
+];
 
 export default async function Landing() {
-  const [s, settings, user] = await Promise.all([assetStats({ withValue: false, publicOnly: true }), getSettings(), currentUser()]);
+  const user = await requirePortal("/admin");
+  const t = await getTerms();
+  const [s, settings] = await Promise.all([assetStats({ withValue: false, publicOnly: true }), getSettings()]);
   const pct = (n: number) => (s.total > 0 ? Math.round((n / s.total) * 100) : 0);
   const kpis = [
     { label: "ครุภัณฑ์ทั้งหมด", value: s.total, icon: "bi-box-seam", variant: "primary", href: "/assets" },
     { label: "ใช้งานปกติ", value: s.status.ACTIVE, icon: "bi-check2-circle", variant: "success", href: "/assets?status=ACTIVE" },
     { label: "หมวดหมู่", value: s.categories, icon: "bi-tags", variant: "info", href: "/assets" },
-    { label: "แผนก", value: s.locations, icon: "bi-geo-alt", variant: "warning", href: "/assets" },
+    { label: t.section, value: s.locations, icon: "bi-geo-alt", variant: "warning", href: "/assets" },
   ] as const;
 
   return (
@@ -53,7 +56,7 @@ export default async function Landing() {
                   name="q"
                   type="search"
                   className="form-control border-0 shadow-none"
-                  placeholder="ค้นหาเลขที่ใบเบิก ชื่อ ยี่ห้อ รุ่น…"
+                  placeholder={`ค้นหา${t.assetCode} ชื่อ ยี่ห้อ รุ่น…`}
                   aria-label="ค้นหาครุภัณฑ์"
                   maxLength={100}
                 />
@@ -79,7 +82,7 @@ export default async function Landing() {
                   </span>
                   <div className="text-start">
                     <h2 className="h5 mb-0">ตรวจสอบจากป้ายครุภัณฑ์</h2>
-                    <div className="small text-white-50">สแกน QR บนป้าย หรือกรอกรหัสตรวจสอบ / เลขที่ใบเบิก</div>
+                    <div className="small text-white-50">สแกน QR บนป้าย หรือกรอกรหัสตรวจสอบ / {t.assetCode}</div>
                   </div>
                 </div>
                 <QrScanButton hrefPrefix="/verify/" className="btn btn-light text-primary fw-medium w-100 py-2 rounded-pill" />
@@ -178,7 +181,7 @@ export default async function Landing() {
                   variant="success"
                   description="สำหรับผู้ใช้งานทั่วไป — เปิดดูได้โดยไม่ต้องเข้าสู่ระบบ"
                   features={[
-                    "ค้นหาและกรองตามสถานะ หมวดหมู่ แผนก",
+                    `ค้นหาและกรองตามสถานะ หมวดหมู่ ${t.section}`,
                     "ดูรูปภาพจริงและรายละเอียดครุภัณฑ์",
                     "ตรวจสอบความถูกต้องจากป้าย QR",
                   ]}
@@ -197,7 +200,7 @@ export default async function Landing() {
             ตรวจสอบครุภัณฑ์ใน 3 ขั้นตอน
           </h2>
           <ol className="row row-cols-1 row-cols-md-3 g-3 list-unstyled mb-0">
-            {STEPS.map((st, i) => (
+            {steps(t).map((st, i) => (
               <li key={st.title} className="col">
                 <div className="step-card h-100">
                   <div className="d-flex align-items-center gap-3 mb-2">

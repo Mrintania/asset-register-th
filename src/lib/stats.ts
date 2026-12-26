@@ -2,7 +2,8 @@ import "server-only";
 import type { AssetStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ASSET_STATUSES } from "@/lib/labels";
-import { assetScope, PUBLIC_ASSET, type ScopeUser } from "@/lib/scope";
+import { getSettings } from "@/lib/settings";
+import { assetScope, publicAsset, type ScopeUser } from "@/lib/scope";
 import { LruCache } from "@/lib/lru-cache";
 
 export type AssetStats = Awaited<ReturnType<typeof queryStats>>;
@@ -16,9 +17,10 @@ interface StatsOpts {
 }
 
 async function queryStats(opts: StatsOpts) {
+  const pub = opts.publicOnly ? publicAsset(await getSettings()) : {};
   const live = {
     deletedAt: null,
-    ...(opts.publicOnly ? PUBLIC_ASSET : {}),
+    ...pub,
     ...(opts.user ? assetScope(opts.user) : {}),
   };
   const [total, byStatus, categories, locations, value] = await Promise.all([

@@ -46,6 +46,7 @@ describe("renderAssetReport thumbnails", () => {
         {
           no: 1,
           id: "row-1",
+          requisitionNo: "",
           assetCode: "7440-001-0001/67",
           assetName: "ตู้เก็บเอกสาร",
           categoryName: "ครุภัณฑ์สำนักงาน",

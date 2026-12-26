@@ -2,7 +2,7 @@ import Link from "next/link";
 import { OrgLogo } from "@/components/ui/OrgLogo";
 import { PublicNavLinks } from "@/components/public/PublicNavLinks";
 
-export function PublicNav({ logo, systemName, orgName, signedIn }: { logo: string; systemName: string; orgName: string; signedIn: boolean }) {
+export function PublicNav({ logo, systemName, orgName, signedIn, portal }: { logo: string; systemName: string; orgName: string; signedIn: boolean; portal: boolean }) {
   return (
     <nav className="navbar navbar-expand public-nav sticky-top" aria-label="เมนูหลัก">
       <div className="container">
@@ -16,7 +16,7 @@ export function PublicNav({ logo, systemName, orgName, signedIn }: { logo: strin
           </span>
         </Link>
         <div className="navbar-nav ms-auto align-items-center gap-1">
-          <PublicNavLinks />
+          <PublicNavLinks portal={portal} />
           {signedIn ? (
             <Link href="/admin" className="btn btn-primary btn-sm ms-1 ms-sm-2 px-3 text-nowrap rounded-pill">
               <i className="bi bi-speedometer2 me-1" />

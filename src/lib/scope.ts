@@ -14,10 +14,14 @@ export interface ScopeUser {
   sectionId: string | null;
 }
 
-/** Assets the public portal may show at all: not in a restricted category. */
+/** Assets the public portal may show when it is open: not in a restricted category. */
 export const PUBLIC_ASSET = { category: { isPublic: true } } satisfies Prisma.AssetWhereInput;
 
 const NOTHING = { in: [] as string[] };
+
+/** What anonymous visitors may see: public categories, or nothing while the portal is closed. */
+export const publicAsset = (s: { publicPortal: string }): Prisma.AssetWhereInput =>
+  s.publicPortal === "true" ? PUBLIC_ASSET : { id: NOTHING };
 
 /** WHERE fragment limiting assets to what this staff user may see. */
 export function assetScope(user: ScopeUser): Prisma.AssetWhereInput {
@@ -36,8 +40,8 @@ export function sectionScope(user: ScopeUser): Prisma.AssetLocationWhereInput {
  * public categories only; a signed-in user additionally sees what their staff
  * scope allows — all assets, or a section officer's own section.
  */
-export function viewerAssetScope(viewer: ScopeUser | null): Prisma.AssetWhereInput {
-  if (!viewer) return PUBLIC_ASSET;
+export function viewerAssetScope(viewer: ScopeUser | null, s: { publicPortal: string }): Prisma.AssetWhereInput {
+  if (!viewer) return publicAsset(s);
   if (!isSectionScoped(viewer.role)) return {};
-  return { OR: [PUBLIC_ASSET, assetScope(viewer)] };
+  return { OR: [publicAsset(s), assetScope(viewer)] };
 }

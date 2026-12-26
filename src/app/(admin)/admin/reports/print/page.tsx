@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- server-resized thumbnails */
+import { getTerms } from "@/lib/settings";
 import { requireUser } from "@/lib/guard";
 import { parseFilters } from "@/lib/asset-query";
 import { loadReport, logReport, reportSignatures } from "@/lib/report";
@@ -14,6 +15,7 @@ export default async function PrintReport({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const t = await getTerms();
   const user = await requireUser("asset:read");
   const r = await loadReport(parseFilters(await searchParams), user);
   await logReport(user, "PRINT", r);
@@ -38,12 +40,12 @@ export default async function PrintReport({
             <tr>
               <th style={{ width: "5%" }}>ลำดับ</th>
               <th style={{ width: "8%" }}>รูป</th>
-              <th style={{ width: "14%" }}>เลขที่ใบเบิก</th>
+              <th style={{ width: "14%" }}>{t.assetCode}</th>
               <th>รายการ</th>
               <th style={{ width: "13%" }}>ยี่ห้อ / รุ่น</th>
               <th style={{ width: "9%" }}>วันที่ได้มา</th>
               <th style={{ width: "10%" }}>ราคา (บาท)</th>
-              <th style={{ width: "12%" }}>แผนก</th>
+              <th style={{ width: "12%" }}>{t.section}</th>
               <th style={{ width: "8%" }}>สถานะ</th>
             </tr>
           </thead>

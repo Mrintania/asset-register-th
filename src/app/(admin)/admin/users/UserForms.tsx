@@ -1,10 +1,12 @@
 "use client";
 
+import { useTerms } from "@/components/ui/TermsProvider";
 import Link from "next/link";
 import { useState } from "react";
 import { ActionForm, Field, SubmitButton } from "@/components/ui/ActionForm";
 import { NewPasswordFields } from "@/components/ui/NewPasswordFields";
-import { ROLES, ROLE_LABEL } from "@/lib/labels";
+import { ROLES } from "@/lib/labels";
+import { roleLabel } from "@/lib/terms";
 import { createUser, resetPassword, updateUser } from "./actions";
 
 export interface UserValues {
@@ -23,6 +25,7 @@ export interface UserValues {
 export type SectionOption = { id: string; locationName: string };
 
 function ProfileFields({ v, sections }: { v: UserValues | null; sections: SectionOption[] }) {
+  const t = useTerms();
   const [role, setRole] = useState(v?.role ?? "STAFF");
   return (
     <>
@@ -44,13 +47,13 @@ function ProfileFields({ v, sections }: { v: UserValues | null; sections: Sectio
         <select id="role" name="role" className="form-select" value={role} onChange={(e) => setRole(e.target.value)}>
           {ROLES.map((r) => (
             <option key={r} value={r}>
-              {ROLE_LABEL[r]}
+              {roleLabel(r, t)}
             </option>
           ))}
         </select>
       </Field>
       {role === "SECTION" && (
-        <Field name="sectionId" label="แผนกที่ดูแล" hint="เห็นและจัดการได้เฉพาะครุภัณฑ์ของแผนกนี้ · เว้นว่าง = ยังไม่เห็นข้อมูลใด">
+        <Field name="sectionId" label={`${t.section}ที่ดูแล`} hint={`เห็นและจัดการได้เฉพาะครุภัณฑ์ของ${t.section}นี้ · เว้นว่าง = ยังไม่เห็นข้อมูลใด`}>
           <select id="sectionId" name="sectionId" className="form-select" defaultValue={v?.sectionId ?? ""}>
             <option value="">— ยังไม่กำหนด —</option>
             {sections.map((s) => (

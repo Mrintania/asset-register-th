@@ -3,10 +3,8 @@ import type { AssetStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ASSET_STATUSES } from "@/lib/labels";
 import { one, parsePage, toQueryString, type SearchParams } from "@/lib/params";
-import { assetScope, PUBLIC_ASSET, type ScopeUser } from "@/lib/scope";
+import { assetScope, publicAsset, type ScopeUser } from "@/lib/scope";
 import type { Settings } from "@/lib/settings";
-
-export { PUBLIC_ASSET } from "@/lib/scope";
 
 export const PAGE_SIZE = 20;
 
@@ -70,7 +68,7 @@ export function assetWhere(
   opts: { publicView: Settings } | { user: ScopeUser },
 ): Prisma.AssetWhereInput {
   const pub = "publicView" in opts ? opts.publicView : undefined;
-  const and: Prisma.AssetWhereInput[] = [{ deletedAt: null }, "user" in opts ? assetScope(opts.user) : PUBLIC_ASSET];
+  const and: Prisma.AssetWhereInput[] = [{ deletedAt: null }, "user" in opts ? assetScope(opts.user) : publicAsset(opts.publicView)];
   if (f.status) and.push({ status: f.status });
   if (f.category) and.push({ categoryId: f.category });
   if (f.location) and.push({ locationId: f.location });
@@ -84,6 +82,7 @@ export function assetWhere(
     ];
     if (!pub || pub.publicShowSerial === "true") or.push({ serialNumber: { contains: f.q } });
     if (!pub || pub.publicShowResponsible === "true") or.push({ responsiblePerson: { contains: f.q } });
+    if (!pub) or.push({ requisitionNo: { contains: f.q } });
     and.push({ OR: or });
   }
   return { AND: and };

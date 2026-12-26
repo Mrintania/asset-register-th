@@ -76,6 +76,7 @@ function sampleReport(rowCount = 80): ReportData {
   const rows: ReportRow[] = Array.from({ length: rowCount }, (_, i) => ({
     no: i + 1,
     id: `row-${i}`,
+    requisitionNo: "",
     assetCode: `7440-001-${String(i + 1).padStart(4, "0")}/67`,
     // Two long names put the sample near a page boundary, so taller rows add a page.
     assetName: i < 2 ? LONG_NAME : NAMES[i % NAMES.length],

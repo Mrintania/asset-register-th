@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
-import { personName, ROLE_LABEL } from "@/lib/labels";
+import { personName } from "@/lib/labels";
+import { getTerms } from "@/lib/settings";
+import { roleLabel } from "@/lib/terms";
 import { hasUsablePassword } from "@/lib/password";
 import { canSendMail } from "@/lib/mail";
 import { allowedDomain, googleConfigured } from "@/lib/google";
@@ -51,7 +53,7 @@ export default async function AccountPage() {
                 <dt className="col-4 text-secondary fw-normal">ตำแหน่ง</dt>
                 <dd className="col-8">{u.position ?? "—"}</dd>
                 <dt className="col-4 text-secondary fw-normal">บทบาท</dt>
-                <dd className="col-8">{ROLE_LABEL[u.role]}</dd>
+                <dd className="col-8">{roleLabel(u.role, await getTerms())}</dd>
                 <dt className="col-4 text-secondary fw-normal">เข้าระบบล่าสุด</dt>
                 <dd className="col-8">{thaiDateTime(u.lastLoginAt)}</dd>
                 <dt className="col-4 text-secondary fw-normal">Google</dt>
