@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { prisma } from "@/lib/db";
 import { fail, formToObject, ok, toActionError, type ActionResult } from "@/lib/action";
 import { logAudit } from "@/lib/audit";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/setup";
 import { setupNeeded } from "@/lib/setup-state";
 import { deleteStoredFiles, ImageRejectedError, saveLogo } from "@/lib/storage";
+import { addressManaged, AddressError, addressOrigin, parseAddress, readAddress, saveAddress } from "@/lib/web-address";
 
 const CLOSED = "ระบบนี้ตั้งค่าเสร็จแล้ว กรุณาเข้าสู่ระบบ";
 
@@ -64,11 +66,33 @@ export async function checkStep(step: string, fd: FormData): Promise<ActionResul
   }
 }
 
+/**
+ * Saved at once, unlike the other steps: the password must be typed at the new
+ * address. The app reads its address only when starting, so it exits and Docker
+ * starts it again; the browser continues the wizard at `next`.
+ */
+export async function saveAddressStep(fd: FormData): Promise<ActionResult<{ next: string } | undefined>> {
+  try {
+    const refused = await gate(fd);
+    if (refused) return refused;
+    const a = parseAddress(fd.get("addressMode"), fd.get("addressHost"));
+    const current = await readAddress();
+    if (current?.mode === a.mode && current.host === a.host) return ok("");
+    await saveAddress(a);
+    after(() => setTimeout(() => process.exit(0), 1000));
+    return ok("", { next: `${addressOrigin(a)}/setup` });
+  } catch (e) {
+    if (e instanceof AddressError) return fail(e.message, { addressHost: e.message });
+    return toActionError(e);
+  }
+}
+
 export async function finishSetup(fd: FormData): Promise<ActionResult<{ next: string }>> {
   let logoFile = "";
   try {
     const refused = await gate(fd);
     if (refused) return refused;
+    if (addressManaged() && !(await readAddress())) return fail("กรุณาตั้งที่อยู่เว็บก่อน");
     const d = setupSchema.parse(formToObject(fd));
     const categories = pickedCategories(fd);
     const logo = fd.get("logo");

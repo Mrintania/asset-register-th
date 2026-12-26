@@ -1,9 +1,9 @@
 import "server-only";
 import { headers } from "next/headers";
 
-// Client IP. Behind Cloudflare → nginx, nginx's real_ip module rewrites
-// X-Real-IP from CF-Connecting-IP (only for Cloudflare source ranges), so the
-// header is trustworthy ONLY when TRUST_PROXY_IP_HEADER=true on the server.
+// Client IP. Trustworthy ONLY behind a proxy that overwrites X-Real-IP with the
+// visitor's address (the shipped Caddy does, src/lib/web-address.ts), which is
+// what TRUST_PROXY_IP_HEADER=true states.
 // Locally it stays false and we record nothing rather than a spoofable value.
 export function ipFromHeaders(h: Headers): string | null {
   if (process.env.TRUST_PROXY_IP_HEADER !== "true") return null;

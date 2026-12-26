@@ -1,6 +1,6 @@
-// PDF reports are laid out on the app's only thread, in a process PM2 restarts
-// at 512 MB, behind a proxy that stops waiting after about 100 s. With the
-// production heap cap, 800 rows took about 55 s and 440 MB. CSV and browser
+// PDF reports are laid out on the app's only thread, in a process
+// whose heap is capped at 384 MB (docker/entrypoint.sh), possibly behind a proxy
+// that stops waiting after about 100 s. Under that cap, 800 rows took about 55 s and 440 MB. CSV and browser
 // printing keep their own limit (REPORT_MAX_ROWS in src/lib/report.ts).
 export const PDF_MAX_ROWS = 800;
 

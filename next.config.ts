@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   // Native modules: never bundle, never resolve for the client graph.
   serverExternalPackages: ["sharp", "@node-rs/argon2", "@react-pdf/renderer"],
   experimental: {
+    // Keep prerendered responses in memory: in the image the app can't write its own files.
+    isrFlushToDisk: false,
     // Images are compressed client-side first; server hard limit is 10 MB.
     serverActions: { bodySizeLimit: "11mb" },
   },

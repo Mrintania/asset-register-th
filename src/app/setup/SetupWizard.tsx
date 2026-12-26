@@ -8,17 +8,25 @@ import { formatNumber, parsePattern } from "@/lib/asset-number";
 import { STARTER_CATEGORIES } from "@/lib/starter-categories";
 import { TERM_MAX } from "@/lib/terms";
 import type { Check } from "@/lib/setup";
-import { checkCode, checkStep, finishSetup } from "./actions";
+import type { WebAddress } from "@/lib/web-address";
+import { checkCode, checkStep, finishSetup, saveAddressStep } from "./actions";
 
-const STEPS = [
+const ALL_STEPS = [
   { key: "code", title: "เริ่มต้น" },
+  { key: "address", title: "ที่อยู่เว็บ" },
   { key: "org", title: "ข้อมูลหน่วยงาน" },
   { key: "admin", title: "ผู้ดูแลระบบ" },
   { key: "numbers", title: "ทะเบียนและเลขครุภัณฑ์" },
   { key: "portal", title: "หน้าสาธารณะ" },
   { key: "review", title: "ตรวจทาน" },
 ] as const;
-const LAST = STEPS.length - 1;
+
+const ADDRESS_OPTIONS = [
+  ["domain", "มีโดเมน เปิดใช้ผ่านอินเทอร์เน็ต", "เข้ารหัส HTTPS ให้อัตโนมัติ ต้องชี้โดเมนมาที่เครื่องนี้แล้ว และเปิดพอร์ต 80 กับ 443"],
+  ["lan-https", "ใช้ในเครือข่ายภายใน แบบเข้ารหัส", "ต้องติดตั้งใบรับรองที่เครื่องผู้ใช้ มิฉะนั้นเบราว์เซอร์จะเตือน"],
+  ["lan-http", "ใช้ในเครือข่ายภายใน ไม่เข้ารหัส", "ง่ายที่สุด แต่คนในเครือข่ายดักอ่านรหัสผ่านได้ และสแกน QR ด้วยกล้องในเว็บไม่ได้"],
+  ["proxy", "มี reverse proxy หรือ Cloudflare Tunnel อยู่แล้ว", "ให้ proxy รับ HTTPS แล้วส่งต่อมาที่พอร์ต HTTP ของเครื่องนี้"],
+] as const;
 
 const PORTAL_FIELDS = [
   ["publicShowPrice", "ราคาครุภัณฑ์"],
@@ -34,7 +42,20 @@ const CHECK_TEXT = { ok: "พร้อม", warn: "ควรตรวจ", fail:
  * One form with every step mounted (inactive ones hidden), so going back keeps
  * the answers and the last button posts everything at once.
  */
-export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; defaultLogo: string }) {
+export function SetupWizard({
+  fiscalYear,
+  defaultLogo,
+  address,
+}: {
+  fiscalYear: number;
+  defaultLogo: string;
+  /** Null when the address isn't managed here (not the Docker install). */
+  address: { saved: WebAddress | null } | null;
+}) {
+  const steps = address ? ALL_STEPS : ALL_STEPS.filter((s) => s.key !== "address");
+  const last = steps.length - 1;
+  const [mode, setMode] = useState<string>(address?.saved?.mode ?? "domain");
+  const [movingTo, setMovingTo] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [checks, setChecks] = useState<Check[] | null>(null);
   const [org, setOrg] = useState({ name: "", short: "" });
@@ -44,7 +65,7 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
   const [review, setReview] = useState<[string, string][]>([]);
   const title = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  const { key } = STEPS[step];
+  const { key } = steps[step];
 
   useEffect(() => {
     if (moved.current) title.current?.focus();
@@ -53,8 +74,9 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
   useEffect(() => () => void (logo && URL.revokeObjectURL(logo)), [logo]);
 
   const submit = async (fd: FormData): Promise<FormResult> => {
-    if (step === LAST) return finishSetup(fd);
+    if (step === last) return finishSetup(fd);
     fd.delete("logo"); // sent once, at the end
+    if (key === "address") return saveAddressStep(fd);
     if (key === "code") {
       const r = await checkCode(fd);
       if (r.ok) {
@@ -66,7 +88,7 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
       return r;
     }
     const r = await checkStep(key, fd);
-    if (r.ok && step === LAST - 1) setReview(summary(fd));
+    if (r.ok && step === last - 1) setReview(summary(fd));
     return r;
   };
 
@@ -96,7 +118,24 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
   const input = (name: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <input id={name} name={name} className="form-control" maxLength={191} {...props} />
   );
-  const pane = (k: (typeof STEPS)[number]["key"]) => ({ className: k === key ? "" : "d-none" });
+  const pane = (k: (typeof ALL_STEPS)[number]["key"]) => ({ className: k === key ? "" : "d-none" });
+
+  if (movingTo)
+    return (
+      <div className="card border-0 shadow-sm">
+        <div className="card-body p-4 text-center" role="status">
+          <div className="spinner-border text-primary mb-3" aria-hidden />
+          <h1 className="h4">กำลังเปลี่ยนที่อยู่เว็บ</h1>
+          <p>อีกสักครู่จะพาไปที่ที่อยู่ใหม่ แล้วกรอกรหัสติดตั้งอีกครั้งเพื่อตั้งค่าต่อ</p>
+          <p>
+            <a href={movingTo}>{movingTo}</a>
+          </p>
+          <p className="small text-secondary mb-0">
+            ถ้าเปิดไม่ได้ ให้รอ 1 นาทีแล้วลองอีกครั้ง ถ้ายังไม่ได้ แสดงว่าที่อยู่ไม่ถูกต้อง ให้แก้ที่เครื่องเซิร์ฟเวอร์ด้วย <code>./manage.sh set-address</code>
+          </p>
+        </div>
+      </div>
+    );
 
   return (
     <div className="card border-0 shadow-sm">
@@ -104,14 +143,14 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
         <div className="d-flex justify-content-between small text-secondary mb-1">
           <span>ตั้งค่าครั้งแรก</span>
           <span>
-            ขั้นที่ {step + 1} จาก {STEPS.length}
+            ขั้นที่ {step + 1} จาก {steps.length}
           </span>
         </div>
-        <div className="progress mb-4" style={{ height: 6 }} role="progressbar" aria-label="ความคืบหน้า" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
-          <div className="progress-bar" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        <div className="progress mb-4" style={{ height: 6 }} role="progressbar" aria-label="ความคืบหน้า" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}>
+          <div className="progress-bar" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
         </div>
         <h1 className="h4 mb-3" ref={title} tabIndex={-1} style={{ outline: "none" }}>
-          {STEPS[step].title}
+          {steps[step].title}
         </h1>
 
         <ActionForm
@@ -119,8 +158,13 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
           onSuccess={(r) => {
             if (!r.ok || r.data === "stay") return;
             // Full load: every page now has different names, emblem and access.
-            if (step === LAST) window.location.assign((r.data as { next: string }).next);
-            else setStep(step + 1);
+            const next = (r.data as { next?: string } | undefined)?.next;
+            if (step === last) window.location.assign(next!);
+            else if (next) {
+              setMovingTo(next);
+              // The app restarts and, with a domain, gets its certificate.
+              setTimeout(() => window.location.assign(next), 15_000);
+            } else setStep(step + 1);
           }}
         >
           <div {...pane("code")}>
@@ -146,6 +190,35 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
               </div>
             )}
           </div>
+
+          {address && (
+            <div {...pane("address")}>
+              <p>ผู้ใช้จะเปิดระบบนี้อย่างไร ขั้นนี้มีผลทันที และแก้ภายหลังที่เครื่องเซิร์ฟเวอร์</p>
+              <fieldset className="mb-3">
+                <legend className="visually-hidden">รูปแบบการเข้าใช้งาน</legend>
+                {ADDRESS_OPTIONS.map(([value, label, hint]) => (
+                  <div className="form-check mb-2" key={value}>
+                    <input className="form-check-input" type="radio" name="addressMode" id={`address-${value}`} value={value} checked={mode === value} onChange={() => setMode(value)} />
+                    <label className="form-check-label" htmlFor={`address-${value}`}>
+                      {label}
+                      <span className="d-block small text-secondary">{hint}</span>
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
+              {mode === "lan-http" && (
+                <div className="alert alert-warning small">รหัสผ่านและข้อมูลทั้งหมดส่งแบบไม่เข้ารหัส ใช้เฉพาะเครือข่ายที่ไว้ใจได้</div>
+              )}
+              <Field
+                name="addressHost"
+                label={mode.startsWith("lan") ? "IP หรือชื่อเครื่อง" : "ชื่อโดเมน"}
+                required
+                hint={mode.startsWith("lan") ? "เช่น 192.168.1.10 — ควรเป็น IP ที่ไม่เปลี่ยน" : "เช่น asset.example.go.th"}
+              >
+                {input("addressHost", { defaultValue: address.saved?.host, autoCapitalize: "none", spellCheck: false, inputMode: "url" })}
+              </Field>
+            </div>
+          )}
 
           <div {...pane("org")}>
             <div className="rounded border bg-light d-flex align-items-center gap-3 p-3 mb-3">
@@ -279,7 +352,7 @@ export function SetupWizard({ fiscalYear, defaultLogo }: { fiscalYear: number; d
             <button type="button" className={`btn btn-outline-secondary ${step === 0 ? "invisible" : ""}`} onClick={() => setStep(step - 1)}>
               ย้อนกลับ
             </button>
-            <SubmitButton>{step === LAST ? "เริ่มใช้งาน" : step === 0 && (!checks || checks.some((c) => c.state === "fail")) ? "ตรวจความพร้อม" : "ถัดไป"}</SubmitButton>
+            <SubmitButton>{step === last ? "เริ่มใช้งาน" : step === 0 && (!checks || checks.some((c) => c.state === "fail")) ? "ตรวจความพร้อม" : "ถัดไป"}</SubmitButton>
           </div>
         </ActionForm>
       </div>

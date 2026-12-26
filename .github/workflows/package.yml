@@ -1,0 +1,30 @@
+name: Package
+
+# Builds the install packages for a version tag, installs one for real, and
+# attaches them to the GitHub release. Deploys nothing.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag matches package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - run: scripts/package.sh
+      - name: Install, upgrade and roll back
+        run: scripts/test-install.sh dist/*-offline.tar.gz
+      - name: Install the package that downloads MySQL and Caddy
+        run: |
+          docker image rm mysql:8.4 caddy:2-alpine
+          scripts/test-install.sh "$(ls dist/*.tar.gz | grep -v offline)"
+      - name: Attach to the release
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes "วิธีติดตั้งอยู่ใน README.md ของชุดติดตั้ง · รายการเปลี่ยนแปลงอยู่ใน CHANGELOG.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
