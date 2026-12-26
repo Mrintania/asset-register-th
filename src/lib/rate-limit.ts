@@ -2,11 +2,11 @@ import "server-only";
 import { LruCache } from "@/lib/lru-cache";
 
 // In-memory sliding window. Correct for this deployment: a single standalone
-// Node process behind nginx (no cluster). nginx adds its own limit_req too.
+// Node process (no cluster).
 //
 // Keys come from request input (IP, typed username), so the store is a bounded
 // LRU: spraying random usernames evicts the oldest idle keys instead of growing
-// the heap until PM2 restarts the process.
+// the heap until it runs out.
 const MAX_KEYS = 10_000;
 
 interface Bucket {

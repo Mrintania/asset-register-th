@@ -1,0 +1,11 @@
+.git
+.github
+.next
+node_modules
+.env*
+uploads
+dist
+bundle
+coverage
+*.tar.gz
+*.tsbuildinfo

@@ -1,0 +1,93 @@
+# ระบบบริหารจัดการครุภัณฑ์ — ค่าทั้งหมดอยู่ใน .env ไม่ต้องแก้ไฟล์นี้ (จะถูกแทนที่เมื่ออัปเกรด)
+name: asset-register
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  app:
+    <<: *logging
+    image: asset-register-th:${APP_VERSION:?}
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    depends_on:
+      mysql: { condition: service_healthy }
+    networks: [web, database]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    environment:
+      DATABASE_URL: mysql://asset_register:${DB_PASSWORD:?}@mysql:3306/asset_register
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      SETUP_CODE: ${SETUP_CODE:-}
+      AUTH_TRUST_HOST: "true"
+      # Safe: only Caddy can reach the app, and it always overwrites X-Real-IP.
+      TRUST_PROXY_IP_HEADER: "true"
+      PUBLIC_HTTP_PORT: ${HTTP_PORT:-80}
+      PUBLIC_HTTPS_PORT: ${HTTPS_PORT:-443}
+      AUTH_SESSION_DAYS: ${AUTH_SESSION_DAYS:-30}
+      BACKUP_MAX_UPLOAD_MB: ${BACKUP_MAX_UPLOAD_MB:-1024}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_ALLOWED_DOMAIN: ${GOOGLE_ALLOWED_DOMAIN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+    volumes:
+      - uploads:/data/uploads
+      - backups:/data/backups
+      - web:/data/web
+
+  mysql:
+    <<: *logging
+    image: mysql:8.4
+    restart: unless-stopped
+    networks: [database]
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --skip-log-bin]
+    environment:
+      MYSQL_DATABASE: asset_register
+      MYSQL_USER: asset_register
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1: the temporary server used during first start has no TCP port.
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  caddy:
+    <<: *logging
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks: [web]
+    # The app writes the Caddyfile when it starts.
+    command: ["sh", "-c", "until [ -s /web/Caddyfile ]; do sleep 1; done; exec caddy run --config /web/Caddyfile --adapter caddyfile --watch"]
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${BIND_ADDR:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - web:/web:ro
+      - caddy:/data
+
+networks:
+  web:
+  database:
+    internal: true
+
+volumes:
+  mysql:
+  uploads:
+  backups:
+  web:
+  caddy:
