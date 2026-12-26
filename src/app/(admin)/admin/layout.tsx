@@ -2,7 +2,8 @@ import { requireUser } from "@/lib/guard";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { logoutAction } from "@/app/login/actions";
 import { APP_VERSION } from "@/lib/version";
-import { getSettings } from "@/lib/settings";
+import { logoUrl } from "@/lib/storage-url";
+import { getSettings, shortName } from "@/lib/settings";
 import { SiteCredit } from "@/components/public/SiteCredit";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,13 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, s] = await Promise.all([requireUser("asset:read"), getSettings()]);
   return (
-    <AdminShell role={user.role} displayName={user.displayName} sectionName={user.sectionName} logout={logoutAction}>
+    <AdminShell
+      role={user.role}
+      displayName={user.displayName}
+      sectionName={user.sectionName}
+      brandInfo={{ logo: logoUrl(s.logoFile), systemName: s.systemName, orgName: shortName(s) }}
+      logout={logoutAction}
+    >
       <main className="flex-grow-1 min-w-0">
         <div className="container-fluid admin-content px-3 px-md-4 py-4">{children}</div>
       </main>

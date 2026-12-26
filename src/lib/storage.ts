@@ -1,7 +1,7 @@
 import "server-only";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -11,6 +11,14 @@ const THUMB_PX = 320;
 // Stored names only ever come from newStem(); anything else is refused
 // before touching the filesystem (no traversal, no arbitrary file reads).
 export const STORED_NAME_RE = /^ASSET_[A-Za-z0-9-]{1,64}_\d{13}_[a-f0-9]{6}(_thumb)?\.jpg$/;
+
+// The organisation's emblem: named by content hash, so a new one never shows
+// a stale cached copy. Kept apart from asset photos (different access rules).
+export const LOGO_NAME_RE = /^LOGO_[a-f0-9]{32}\.png$/;
+
+/** Image type a stored file must have, or null when the name isn't ours. */
+export const storedKind = (name: string): ImageKind | null =>
+  STORED_NAME_RE.test(name) ? "jpeg" : LOGO_NAME_RE.test(name) ? "png" : null;
 
 /**
  * Resolved lazily (not at import) so `next build` never needs UPLOAD_DIR.
@@ -83,6 +91,29 @@ export async function saveAssetImage(
   return { imageFileName, thumbFileName };
 }
 
+/** Validate → re-encode the emblem to a PNG (keeps transparency, drops metadata). */
+export async function saveLogo(file: File): Promise<string> {
+  if (file.size === 0) throw new ImageRejectedError("กรุณาเลือกไฟล์ตราหน่วย");
+  if (file.size > MAX_IMAGE_BYTES) throw new ImageRejectedError("ไฟล์รูปภาพต้องมีขนาดไม่เกิน 10 MB");
+  const buf = Buffer.from(await file.arrayBuffer());
+  if (!sniffImage(buf)) throw new ImageRejectedError("รองรับเฉพาะไฟล์ JPG, PNG หรือ WEBP เท่านั้น");
+  let png: Buffer;
+  try {
+    png = await sharp(buf, { failOn: "error", limitInputPixels: 50_000_000 })
+      .rotate()
+      .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toBuffer();
+  } catch {
+    throw new ImageRejectedError("ไฟล์รูปภาพเสียหายหรือไม่ใช่รูปภาพ");
+  }
+  const name = `LOGO_${createHash("sha256").update(png).digest("hex").slice(0, 32)}.png`;
+  const dir = uploadDir();
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, name), png, { mode: 0o640 });
+  return name;
+}
+
 /** Fresh, unguessable pair of stored names for an asset's photo. */
 function newNames(assetCode: string): { imageFileName: string; thumbFileName: string } {
   const safeCode = assetCode.replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "X";
@@ -129,13 +160,13 @@ export async function deleteStoredFiles(...names: (string | null | undefined)[])
   const dir = uploadDir();
   await Promise.all(
     names
-      .filter((n): n is string => !!n && STORED_NAME_RE.test(n))
+      .filter((n): n is string => !!n && storedKind(n) !== null)
       .map((n) => rm(path.join(dir, n), { force: true }).catch(() => {})),
   );
 }
 
 export async function readStoredFile(name: string): Promise<Buffer | null> {
-  if (!STORED_NAME_RE.test(name)) return null;
+  if (!storedKind(name)) return null;
   try {
     return await readFile(path.join(uploadDir(), name));
   } catch {

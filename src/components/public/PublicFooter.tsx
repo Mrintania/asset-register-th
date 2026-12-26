@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { OrgLogo } from "@/components/ui/OrgLogo";
 import { APP_VERSION } from "@/lib/version";
 import { SiteCredit } from "@/components/public/SiteCredit";
 
@@ -9,17 +9,17 @@ const QUICK_LINKS = [
   { href: "/login", label: "เข้าสู่ระบบเจ้าหน้าที่" },
 ] as const;
 
-export function PublicFooter({ orgName, footerNote }: { orgName: string; footerNote?: string }) {
+export function PublicFooter({ logo, systemName, orgName, footerNote }: { logo: string; systemName: string; orgName: string; footerNote?: string }) {
   return (
     <footer className="public-footer mt-5">
       <div className="container py-5">
         <div className="row g-4">
           <div className="col-lg-6">
             <div className="d-flex align-items-center gap-3 mb-3">
-              <Image src="/logo.png" alt="ตรา รร.ส.สส." width={48} height={48} />
+              <OrgLogo src={logo} size={48} />
               <div className="lh-sm">
                 <div className="fw-medium text-white" style={{ fontFamily: "var(--font-heading)" }}>
-                  ระบบบริหารจัดการครุภัณฑ์
+                  {systemName}
                 </div>
                 <div className="small">{orgName}</div>
               </div>

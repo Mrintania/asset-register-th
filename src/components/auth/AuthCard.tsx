@@ -1,5 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
+import { OrgLogo } from "@/components/ui/OrgLogo";
+import { logoUrl } from "@/lib/storage-url";
 import { getSettings } from "@/lib/settings";
 import { APP_VERSION } from "@/lib/version";
 import { SiteCredit } from "@/components/public/SiteCredit";
@@ -23,7 +24,8 @@ export async function AuthCard({
         <div className="card border-0 shadow">
           <div className="card-body p-4 p-md-5">
             <div className="text-center mb-4">
-              <Image src="/logo.png" alt="ตรา รร.ส.สส." width={96} height={96} priority className="mb-2" />
+              <OrgLogo src={logoUrl(s.logoFile)} size={96} className="mb-2" />
+              <div className="small text-secondary mb-2">{s.organizationName}</div>
               <h1 className="h4 mb-1">{title}</h1>
               {subtitle && <p className="text-secondary small mb-0">{subtitle}</p>}
             </div>

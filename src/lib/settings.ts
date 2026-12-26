@@ -5,9 +5,12 @@ import { LruCache } from "@/lib/lru-cache";
 
 export const SETTING_DEFAULTS = {
   systemName: "ระบบบริหารจัดการครุภัณฑ์",
-  organizationName: "กองการศึกษา โรงเรียนทหารสื่อสาร กรมการทหารสื่อสาร",
+  organizationName: "หน่วยงานของท่าน",
+  // Abbreviation for tight spots (admin menu, authenticator apps).
+  organizationShort: "",
   fiscalYear: "",
-  logoUrl: "",
+  // Stored file name of the uploaded emblem (src/lib/logo.ts); "" = neutral icon.
+  logoFile: "",
   address: "",
   phone: "",
   // Shown on /privacy, /cookies, /terms, /disclaimer as the contact point.
@@ -51,5 +54,8 @@ export const getSettings = cache((): Promise<Settings> => store.getOrSet("all", 
 export function invalidateSettings(): void {
   store.clear();
 }
+
+/** Name for tight spots: the abbreviation when set. */
+export const shortName = (s: Settings) => s.organizationShort || s.organizationName;
 
 export const flag = (v: string) => v === "true";

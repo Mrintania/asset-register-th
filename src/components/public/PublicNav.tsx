@@ -1,15 +1,15 @@
-import Image from "next/image";
 import Link from "next/link";
+import { OrgLogo } from "@/components/ui/OrgLogo";
 import { PublicNavLinks } from "@/components/public/PublicNavLinks";
 
-export function PublicNav({ orgName, signedIn }: { orgName: string; signedIn: boolean }) {
+export function PublicNav({ logo, systemName, orgName, signedIn }: { logo: string; systemName: string; orgName: string; signedIn: boolean }) {
   return (
     <nav className="navbar navbar-expand public-nav sticky-top" aria-label="เมนูหลัก">
       <div className="container">
         <Link href="/" className="navbar-brand d-flex align-items-center gap-2 min-w-0 me-2">
-          <Image src="/logo.png" alt="ตรา รร.ส.สส." width={40} height={40} priority className="flex-shrink-0" />
+          <OrgLogo src={logo} size={40} className="flex-shrink-0" />
           <span className="lh-sm min-w-0" style={{ fontFamily: "var(--font-heading)" }}>
-            <span className="d-block fs-6 text-truncate">ระบบบริหารจัดการครุภัณฑ์</span>
+            <span className="d-block fs-6 text-truncate">{systemName}</span>
             <small className="d-none d-sm-block text-secondary text-truncate" style={{ fontSize: ".75rem" }}>
               {orgName}
             </small>

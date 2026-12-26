@@ -2,6 +2,7 @@
 
 import QRCode from "qrcode";
 import { revalidatePath } from "next/cache";
+import { getSettings, shortName } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
 import { logAudit } from "@/lib/audit";
@@ -95,7 +96,7 @@ export async function startTotpAction(fd: FormData): Promise<ActionResult<{ secr
     const secret = newTotpSecret();
     // Pending until confirmed with a code; replaces any unfinished attempt.
     await prisma.user.update({ where: { id: user.id }, data: { totpSecret: encryptField(secret), totpLastStep: null } });
-    const uri = otpauthUri(secret, u.username, "edu-logmis รร.ส.สส.");
+    const uri = otpauthUri(secret, u.username, shortName(await getSettings()));
     const qr = await QRCode.toDataURL(uri, { errorCorrectionLevel: "M", margin: 1, width: 220 });
     return ok("สแกน QR ด้วยแอป Authenticator แล้วกรอกรหัสเพื่อยืนยัน", { secret, qr });
   } catch (e) {

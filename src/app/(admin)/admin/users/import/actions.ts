@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
+import { getSettings } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
 import { logAudit } from "@/lib/audit";
@@ -115,7 +116,7 @@ async function sendInvites(users: { id: string; username: string; displayName: s
     if (!u.email) continue;
     try {
       const link = await issuePasswordToken(u.id, "invite");
-      await sendMail(inviteMail(u.email, u.displayName, u.username, link, INVITE_HOURS, google && u.email.endsWith(`@${domain}`)));
+      await sendMail(inviteMail(await getSettings(), u.email, u.displayName, u.username, link, INVITE_HOURS, google && u.email.endsWith(`@${domain}`)));
       sent++;
     } catch (err) {
       console.error(`[import] invite to ${u.username} failed`, err);

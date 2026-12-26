@@ -44,7 +44,7 @@ npm run dev
 | `npm run type-check` | ตรวจชนิดข้อมูล |
 | `npm run lint` | ESLint |
 | `npm test` | unit test (integration ข้ามถ้าไม่มี `TEST_DATABASE_URL`) |
-| `npm run test:db` | **ลบและสร้าง** `edu_asset_test` ใหม่ แล้วรันทุก test |
+| `npm run test:db` | **ลบและสร้าง** `asset_register_test` ใหม่ แล้วรันทุก test |
 | `npm run build` | production build (`.next/standalone`) |
 
 ถ้าไม่ตั้ง `SMTP_HOST` ตอนพัฒนา อีเมลจะพิมพ์ออกที่ console แทน

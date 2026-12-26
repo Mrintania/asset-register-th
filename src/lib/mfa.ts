@@ -1,4 +1,5 @@
 import "server-only";
+import { getSettings } from "@/lib/settings";
 import { prisma } from "@/lib/db";
 import { decryptField, hmacHex, numericCode, sameHex } from "@/lib/crypto";
 import { verifyTotp } from "@/lib/totp";
@@ -86,7 +87,7 @@ export async function sendEmailCode(
     }),
   ]);
   try {
-    await sendMail(otpMail(user.email, user.displayName, code, EMAIL_CODE_MINUTES, kind));
+    await sendMail(otpMail(await getSettings(), user.email, user.displayName, code, EMAIL_CODE_MINUTES, kind));
     return { ok: true };
   } catch (err) {
     console.error("[mfa] failed to send e-mail code", err);
