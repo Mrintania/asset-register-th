@@ -29,25 +29,24 @@ const CATS = [
   ["DEMO-C06", "โปรเจกเตอร์ (Demo)", "📽️", "#7a4fb5"],
 ] as const;
 
-// Sections (แผนก) of the Signal School (รร.ส.สส.). Names are illustrative of
-// the unit's structure; buildings/rooms and keepers are sample values.
+// Sample sections; buildings, rooms and keepers are made up.
 // [code, name, building, room, keeper (asset responsiblePerson)]
 const SECTIONS = [
-  ["DEMO-S01", "กองบังคับการ รร.ส.สส. (Demo)", "อาคารกองบังคับการ", "101", "จ.ส.อ.ตัวอย่าง ธุรการ"],
-  ["DEMO-S02", "กองการศึกษา (Demo)", "อาคารกองการศึกษา", "201", "ร.ท.ตัวอย่าง วางแผน"],
-  ["DEMO-S03", "แผนกวิชาทหาร (Demo)", "อาคารเรียน 1", "105", "ร.ต.ตัวอย่าง ครูทหาร"],
-  ["DEMO-S04", "แผนกวิชาการติดต่อสื่อสาร (Demo)", "อาคารเรียน 1", "210", "จ.ส.อ.ตัวอย่าง ครูวิทยุ"],
-  ["DEMO-S05", "แผนกวิชาช่างอิเล็กทรอนิกส์ (Demo)", "อาคารเรียน 2", "104", "จ.ส.อ.ตัวอย่าง ครูช่าง"],
-  ["DEMO-S06", "แผนกวิชาช่างทางสายและไฟฟ้า (Demo)", "อาคารเรียน 2", "201", "จ.ส.ท.ตัวอย่าง ครูไฟฟ้า"],
-  ["DEMO-S07", "แผนกวิชาคอมพิวเตอร์และสื่อสารข้อมูล (Demo)", "อาคารเรียน 3", "204", "ร.ท.ตัวอย่าง ครูคอมพิวเตอร์"],
-  ["DEMO-S08", "กองพันนักเรียน (Demo)", "อาคารกองพันนักเรียน", null, "ส.อ.ตัวอย่าง ปกครอง"],
+  ["DEMO-S01", "สำนักงานเลขานุการ (Demo)", "อาคารอำนวยการ", "101", "นางสาวตัวอย่าง ธุรการ"],
+  ["DEMO-S02", "ฝ่ายแผนงาน (Demo)", "อาคารอำนวยการ", "201", "นายตัวอย่าง วางแผน"],
+  ["DEMO-S03", "ฝ่ายบุคคล (Demo)", "อาคาร 1", "105", "นางตัวอย่าง บุคคล"],
+  ["DEMO-S04", "ฝ่ายประชาสัมพันธ์ (Demo)", "อาคาร 1", "210", "นายตัวอย่าง ประชาสัมพันธ์"],
+  ["DEMO-S05", "ฝ่ายอาคารสถานที่ (Demo)", "อาคาร 2", "104", "นายตัวอย่าง ช่าง"],
+  ["DEMO-S06", "ฝ่ายฝึกอบรม (Demo)", "อาคาร 2", "201", "นางสาวตัวอย่าง อบรม"],
+  ["DEMO-S07", "ฝ่ายเทคโนโลยีสารสนเทศ (Demo)", "อาคาร 3", "204", "นายตัวอย่าง ไอที"],
+  ["DEMO-S08", "ฝ่ายบริการ (Demo)", "อาคาร 3", null, "นางตัวอย่าง บริการ"],
 ] as const;
 
 // Section officers: [username, rank, displayName, sectionIdx]
 const OFFICERS = [
-  ["demo.s02", "ร.ท.", "ตัวอย่าง วางแผน (Demo)", 1],
-  ["demo.s04", "จ.ส.อ.", "ตัวอย่าง ครูวิทยุ (Demo)", 3],
-  ["demo.s07", "ร.ท.", "ตัวอย่าง ครูคอมพิวเตอร์ (Demo)", 6],
+  ["demo.s02", "นาย", "ตัวอย่าง วางแผน (Demo)", 1],
+  ["demo.s04", "นาย", "ตัวอย่าง ประชาสัมพันธ์ (Demo)", 3],
+  ["demo.s07", "นาย", "ตัวอย่าง ไอที (Demo)", 6],
 ] as const;
 
 // [catIdx, sectionIdx, name, brand, model, price, status, condition, yearsAgo]
@@ -144,9 +143,9 @@ export async function createDemo(db: Db): Promise<{ assets: number; sections: nu
       const mv = (data: Omit<Prisma.AssetMovementUncheckedCreateInput, "by">) =>
         tx.assetMovement.create({ data: { by: BY, isDemo: true, ...data } });
       await mv({ assetId: assets[1].id, action: "TRANSFER", fromLocationId: locs[1].id, toLocationId: locs[6].id, dateTime: daysAgo(120), note: "ย้ายเข้าห้องปฏิบัติการคอมพิวเตอร์" });
-      await mv({ assetId: assets[3].id, action: "BORROW", fromLocationId: locs[3].id, borrowerName: "ร.ต.ตัวอย่าง ใจดี (แผนกวิชาการติดต่อสื่อสาร)", dueDate: dateOnly(daysAgo(-10)), dateTime: daysAgo(5), note: "ใช้สอนนอกสถานที่" });
-      await mv({ assetId: assets[5].id, action: "BORROW", fromLocationId: locs[0].id, borrowerName: "จ.ส.อ.ตัวอย่าง ขยัน", dueDate: dateOnly(daysAgo(3)), dateTime: daysAgo(20), note: "ยืมไปทำรายงาน" });
-      await mv({ assetId: assets[4].id, action: "BORROW", fromLocationId: locs[3].id, borrowerName: "ส.อ.ตัวอย่าง รักงาน", dueDate: dateOnly(daysAgo(40)), dateTime: daysAgo(50), returnedAt: daysAgo(41) });
+      await mv({ assetId: assets[3].id, action: "BORROW", fromLocationId: locs[3].id, borrowerName: "นายตัวอย่าง ใจดี (แผนกวิชาการติดต่อสื่อสาร)", dueDate: dateOnly(daysAgo(-10)), dateTime: daysAgo(5), note: "ใช้สอนนอกสถานที่" });
+      await mv({ assetId: assets[5].id, action: "BORROW", fromLocationId: locs[0].id, borrowerName: "นายตัวอย่าง ขยัน", dueDate: dateOnly(daysAgo(3)), dateTime: daysAgo(20), note: "ยืมไปทำรายงาน" });
+      await mv({ assetId: assets[4].id, action: "BORROW", fromLocationId: locs[3].id, borrowerName: "นายตัวอย่าง รักงาน", dueDate: dateOnly(daysAgo(40)), dateTime: daysAgo(50), returnedAt: daysAgo(41) });
       await mv({ assetId: assets[4].id, action: "RETURN", fromLocationId: locs[3].id, dateTime: daysAgo(41), note: "คืนสภาพปกติ" });
       await mv({ assetId: assets[14].id, action: "DISPOSE", fromLocationId: locs[2].id, dateTime: daysAgo(60), note: "จำหน่ายตามหนังสืออนุมัติ (ตัวอย่าง)" });
 

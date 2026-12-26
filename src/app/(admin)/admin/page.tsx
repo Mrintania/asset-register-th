@@ -76,7 +76,7 @@ export default async function Dashboard() {
           สวัสดี {user.displayName}
         </h1>
         <p className="text-white-50 mb-3">
-          {scoped ? `ภาพรวมครุภัณฑ์ ${user.sectionName ?? "—"}` : "ภาพรวมทะเบียนครุภัณฑ์ กองการศึกษา"}
+          {scoped ? `ภาพรวมครุภัณฑ์ ${user.sectionName ?? "—"}` : "ภาพรวมทะเบียนครุภัณฑ์"}
         </p>
         <div className="d-flex flex-wrap gap-2">
           {quick.map((q) => (

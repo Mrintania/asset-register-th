@@ -26,7 +26,7 @@ describe.skipIf(!url)("auth flow", () => {
   beforeAll(async () => {
     userId = (
       await prisma.user.create({
-        data: { username: "authflow.test", displayName: "Auth Flow", email: "authflow@signalschool.ac.th", passwordHash: "!" },
+        data: { username: "authflow.test", displayName: "Auth Flow", email: "authflow@example.go.th", passwordHash: "!" },
       })
     ).id;
   });
@@ -73,7 +73,7 @@ describe.skipIf(!url)("auth flow", () => {
   it("checks e-mail codes once, with a resend throttle", async () => {
     const { mfa } = await lib();
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    const user = { id: userId, email: "authflow@signalschool.ac.th", displayName: "Auth Flow" };
+    const user = { id: userId, email: "authflow@example.go.th", displayName: "Auth Flow" };
     expect(await mfa.sendEmailCode(user, "test-purpose", "login")).toEqual({ ok: true });
     expect(await mfa.sendEmailCode(user, "test-purpose", "login")).toEqual({ ok: false, reason: "too_soon" });
     const code = String(info.mock.calls[0][0]).match(/: (\d{6})/)![1];

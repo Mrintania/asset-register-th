@@ -23,7 +23,7 @@ export function SettingsForm({ s }: { s: Settings }) {
           {text("address", "ที่อยู่", s)}
           {text("phone", "โทรศัพท์", s)}
           {text("contactEmail", "อีเมลติดต่อ (แสดงในหน้านโยบาย)", s)}
-          {text("privacyOfficer", "ผู้ประสานงานด้านข้อมูลส่วนบุคคล / DPO", s, { hint: "เช่น ยศ ชื่อ ตำแหน่ง — แสดงในนโยบายความเป็นส่วนตัว" })}
+          {text("privacyOfficer", "ผู้ประสานงานด้านข้อมูลส่วนบุคคล / DPO", s, { hint: "เช่น ชื่อ ตำแหน่ง — แสดงในนโยบายความเป็นส่วนตัว" })}
           {text("footerNote", "ข้อความท้ายเว็บ / ท้ายรายงาน", s, { col: "col-12" })}
         </div>
       </div>
@@ -31,7 +31,7 @@ export function SettingsForm({ s }: { s: Settings }) {
       <div className="card mb-4">
         <div className="card-header fw-medium">ผู้ลงนามในรายงาน</div>
         <div className="card-body row gx-3">
-          {text("preparedBy", "ผู้จัดทำ (ยศ ชื่อ สกุล)", s)}
+          {text("preparedBy", "ผู้จัดทำ (ยศ/คำนำหน้า ชื่อ สกุล)", s)}
           {text("preparedByPosition", "ตำแหน่งผู้จัดทำ", s)}
           {text("inspectedBy", "ผู้ตรวจสอบ", s)}
           {text("inspectedByPosition", "ตำแหน่งผู้ตรวจสอบ", s)}
