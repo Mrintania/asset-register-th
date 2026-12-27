@@ -10,7 +10,7 @@ export const GET = withUser<unknown>("user:manage", { limit: { key: "users:templ
     [
       importHints(await getTerms()),
       ["somchai.j", "somchai.j@example.go.th", "นาย", "สมชาย ใจดี", "เจ้าหน้าที่ฝ่ายไอที", "SECTION", "ฝ่ายไอที"],
-      ["suda.k", "suda.k@example.go.th", "นางสาว", "สุดา ขยันงาน", "เจ้าหน้าที่พัสดุ", "STAFF", ""],
+      ["suda.k", "", "นางสาว", "สุดา ขยันงาน", "เจ้าหน้าที่พัสดุ", "STAFF", ""],
     ],
   );
   return new Response(csv, {

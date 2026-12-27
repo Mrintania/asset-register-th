@@ -68,6 +68,21 @@ export function sendMailInBackground(m: Mail, what: string): void {
   sendMail(m).catch((err) => console.error(`[mail] failed to send ${what}`, err));
 }
 
+/** Why a message couldn't be sent, for the person who can fix the settings. Never includes credentials. */
+export function mailErrorHint(e: unknown): string {
+  // nodemailer reports most socket errors as ESOCKET and keeps the cause here.
+  const { code: outer = "", originalCode, responseCode = 0 } = (e ?? {}) as { code?: string; originalCode?: string; responseCode?: number };
+  const code = originalCode ?? outer;
+  if (e instanceof MailNotConfiguredError) return "ยังไม่ได้ตั้งค่า SMTP_HOST";
+  if (code === "EAUTH") return "ชื่อผู้ใช้หรือรหัสผ่านของเซิร์ฟเวอร์อีเมลไม่ถูกต้อง (SMTP_USER, SMTP_PASS) — Gmail ต้องใช้รหัสผ่านสำหรับแอป";
+  if (code === "EDNS" || code === "ENOTFOUND" || code === "EAI_AGAIN") return "หาเซิร์ฟเวอร์อีเมลไม่พบ ตรวจชื่อใน SMTP_HOST และ DNS ของเครื่อง";
+  if (["ECONNECTION", "ETIMEDOUT", "ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH"].includes(code))
+    return "ติดต่อเซิร์ฟเวอร์อีเมลไม่ได้ ตรวจ SMTP_PORT และไฟร์วอลล์ของหน่วยว่าเปิดให้เครื่องนี้ออกไปที่พอร์ตนั้น";
+  if (outer === "ETLS" || outer === "ESOCKET") return "เชื่อมต่อแบบเข้ารหัสไม่สำเร็จ ตรวจ SMTP_PORT กับ SMTP_SECURE (พอร์ต 465 ใช้ true, พอร์ต 587 ใช้ false)";
+  if (code === "EENVELOPE" || responseCode >= 500) return "เซิร์ฟเวอร์อีเมลไม่รับผู้ส่งหรือผู้รับนี้ ตรวจ MAIL_FROM และอีเมลปลายทาง";
+  return "ส่งไม่สำเร็จ ให้ผู้ดูแลเครื่องดูบันทึกการทำงานของแอป";
+}
+
 /** "s****@example.go.th" for showing where a code was sent. */
 export function maskEmail(email: string): string {
   const [local, domain] = email.split("@");

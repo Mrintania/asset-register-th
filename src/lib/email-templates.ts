@@ -76,3 +76,9 @@ export function otpMail(b: MailBrand, to: string, name: string, code: string, mi
     ),
   };
 }
+
+export function testMail(b: MailBrand, to: string): Mail {
+  const title = "ทดสอบการส่งอีเมล";
+  const body = "ถ้าคุณอ่านข้อความนี้ได้ แสดงว่าระบบส่งอีเมลได้ตามปกติ";
+  return { to, subject: `[${b.systemName}] ${title}`, text: `${body}\n\n${FOOTER}`, html: layout(b, title, `<p>${body}</p>`) };
+}

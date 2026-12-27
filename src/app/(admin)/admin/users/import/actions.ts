@@ -10,7 +10,8 @@ import { fail, ok, toActionError } from "@/lib/action";
 import { NO_PASSWORD } from "@/lib/password";
 import { IMPORT_MAX_BYTES, parseUserImport, type ImportIssue } from "@/lib/user-import";
 import { canSendMail, sendMail } from "@/lib/mail";
-import { INVITE_HOURS, issuePasswordToken } from "@/lib/password-token";
+import { decodeCsv } from "@/lib/csv";
+import { INVITE_HOURS, issueHandoverLinks, issuePasswordToken } from "@/lib/password-token";
 import { inviteMail } from "@/lib/email-templates";
 import { allowedDomain, googleConfigured } from "@/lib/google";
 import { uniqueViolation } from "@/lib/user-input";
@@ -18,7 +19,7 @@ import { uniqueViolation } from "@/lib/user-input";
 export interface PreviewRow {
   line: number;
   username: string;
-  email: string;
+  email: string | null;
   name: string;
   role: string;
   section: string | null;
@@ -28,6 +29,9 @@ export interface ImportResult {
   rows: PreviewRow[];
   issues: ImportIssue[];
   imported?: number;
+  /** For the users who get no invite by e-mail, to hand over. Shown once. */
+  links?: { username: string; name: string; url: string }[];
+  hours?: number;
 }
 
 /** Like ActionResult, but a failed check still carries the per-row report. */
@@ -44,8 +48,8 @@ export async function importUsersAction(fd: FormData): Promise<ImportResponse> {
     if (!(file instanceof File) || file.size === 0) return fail("กรุณาเลือกไฟล์ CSV");
     if (file.size > IMPORT_MAX_BYTES) return fail("ไฟล์ใหญ่เกิน 512 KB");
     if (!/\.csv$/i.test(file.name)) return fail("รองรับเฉพาะไฟล์ .csv (ใน Excel: บันทึกเป็น → CSV UTF-8)");
-    const text = new TextDecoder("utf-8", { fatal: false }).decode(await file.arrayBuffer());
-    if (text.includes("�"))
+    const text = decodeCsv(await file.arrayBuffer());
+    if (text === null)
       return fail("อ่านภาษาไทยในไฟล์ไม่ได้ — ใน Excel ให้บันทึกเป็นชนิด “CSV UTF-8 (Comma delimited)”");
 
     const [sections, users] = await Promise.all([
@@ -89,17 +93,20 @@ export async function importUsersAction(fd: FormData): Promise<ImportResponse> {
     await logAudit({
       action: "นำเข้าผู้ใช้",
       entityType: "USER",
-      detail: { count: created.length, file: file.name.slice(0, 100), invite, usernames: created.map((u) => u.username).slice(0, 100) },
+      detail: { count: created.length, file: file.name.slice(0, 100), invite, usernames: created.map((u) => u.username).slice(0, 100), links: created.filter((u) => !invite || !u.email).length },
       actor,
     });
     if (invite) after(() => sendInvites(created, actor));
+    const byHand = created.filter((u) => !invite || !u.email);
+    const urls = await issueHandoverLinks(byHand.map((u) => ({ id: u.id, hasPassword: false })));
+    const links = byHand.map((u) => ({ username: u.username, name: u.displayName, url: urls.get(u.id)! }));
     revalidatePath("/admin/users");
     revalidatePath("/admin/sections");
     return ok(
       invite
         ? `นำเข้าผู้ใช้ ${created.length} คนแล้ว ระบบกำลังส่งอีเมลเชิญตั้งรหัสผ่าน`
         : `นำเข้าผู้ใช้ ${created.length} คนแล้ว`,
-      { rows: preview, issues: [], imported: created.length },
+      { rows: preview, issues: [], imported: created.length, links, hours: INVITE_HOURS },
     );
   } catch (e) {
     return uniqueViolation(e) ?? toActionError(e);

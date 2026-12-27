@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/guard";
 import { backupDir, listBackups, type BackupLabel } from "@/lib/backup";
 import { addressManaged } from "@/lib/web-address";
 import { getSchedule } from "@/lib/backup-schedule";
-import { thaiDateTime } from "@/lib/thai-date";
+import { bytes, thaiDateTime } from "@/lib/thai-date";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { EmptyRow } from "@/components/ui/EmptyRow";
@@ -18,13 +18,6 @@ const LABEL: Record<BackupLabel, { text: string; cls: string }> = {
   "pre-restore": { text: "ก่อนกู้คืน", cls: "text-bg-warning" },
   upload: { text: "อัปโหลด", cls: "text-bg-info" },
 };
-
-function bytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
-  return `${(n / 1024 ** 3).toFixed(2)} GB`;
-}
 
 const RESTORE_PHRASE = "กู้คืนข้อมูล";
 

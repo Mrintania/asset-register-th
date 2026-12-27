@@ -7,10 +7,10 @@ import { prisma } from "@/lib/db";
 import { assertUser } from "@/lib/guard";
 import { allocateAssetCode, AssetNumberError, deletedNote, previewAssetCode } from "@/lib/asset-number-server";
 import { getSettings, getTerms } from "@/lib/settings";
-import { termsOf, type Terms } from "@/lib/terms";
+import { termsOf } from "@/lib/terms";
 import { assetScope, sectionScope, type ScopeUser } from "@/lib/scope";
 import { logAudit } from "@/lib/audit";
-import { ASSET_CONDITIONS, ASSET_STATUSES } from "@/lib/labels";
+import { assetData, assetSchema, type AssetInput } from "@/lib/asset-input";
 import { newVerificationCode } from "@/lib/verification";
 import { deleteStoredFiles, ImageRejectedError, saveAssetImage } from "@/lib/storage";
 import { filePaths, hideAssetPhotos, invalidateFileAccess } from "@/lib/file-access";
@@ -19,61 +19,11 @@ import { invalidatePublicStats } from "@/lib/stats";
 import {
   fail,
   formToObject,
-  money,
   ok,
-  optDate,
-  optStr,
   parseId,
-  reqStr,
   toActionError,
   type ActionResult,
 } from "@/lib/action";
-
-const schema = (t: Terms, autoNumber = false) =>
-  z.object({
-    // Blank = issue one (new assets, when automatic numbering is on).
-    assetCode: autoNumber ? z.string().trim().max(64, "ยาวเกิน 64 ตัวอักษร").default("") : reqStr(t.assetCode, 64),
-    // Absent when the form doesn't show it: then the stored value is kept.
-    requisitionNo: z.string().trim().max(64, "ยาวเกิน 64 ตัวอักษร").transform((v) => v || null).optional(),
-    assetName: reqStr("ชื่อครุภัณฑ์", 255),
-    categoryId: z.string().min(1, "กรุณาเลือกหมวดหมู่"),
-    requisitionUnit: optStr(),
-    locationId: z.string().min(1, `กรุณาเลือก${t.section}ที่เบิก`),
-    brand: optStr(),
-    model: optStr(),
-    serialNumber: optStr(),
-    acquisitionDate: optDate,
-    fiscalYear: z
-      .string()
-      .trim()
-      .optional()
-      .transform((v, ctx) => {
-        if (!v) return null;
-        const n = Number(v);
-        if (!Number.isInteger(n) || n < 2400 || n > 2700) {
-          ctx.addIssue({ code: "custom", message: "ปีงบประมาณ (พ.ศ.) ไม่ถูกต้อง" });
-          return z.NEVER;
-        }
-        return n;
-      }),
-    price: money,
-    fundingSource: optStr(),
-    responsiblePerson: optStr(),
-    status: z.enum(ASSET_STATUSES as [string, ...string[]], { error: "สถานะไม่ถูกต้อง" }),
-    condition: z.enum(ASSET_CONDITIONS as [string, ...string[]], { error: "สภาพไม่ถูกต้อง" }),
-    note: optStr(5000),
-  });
-
-type Parsed = z.infer<ReturnType<typeof schema>>;
-
-function toData(d: Parsed) {
-  return {
-    ...d,
-    status: d.status as Prisma.AssetCreateInput["status"],
-    condition: d.condition as Prisma.AssetCreateInput["condition"],
-    price: new Prisma.Decimal(d.price),
-  };
-}
 
 function imageFrom(fd: FormData): File | null {
   const f = fd.get("image");
@@ -125,7 +75,7 @@ export async function createAsset(fd: FormData): Promise<ActionResult<{ id: stri
     const user = await assertUser("asset:write");
     const s = await getSettings();
     const t = termsOf(s);
-    const d = schema(t, s.assetNumberMode === "auto").parse(formToObject(fd));
+    const d = assetSchema(t, s.assetNumberMode === "auto").parse(formToObject(fd));
     await assertRefs(d.categoryId, d.locationId, user);
     const image = imageFrom(fd);
     if (image) saved = await saveAssetImage(d.assetCode || "NEW", image);
@@ -137,7 +87,7 @@ export async function createAsset(fd: FormData): Promise<ActionResult<{ id: stri
         row = await prisma.$transaction(
           async (tx) => {
             const assetCode = d.assetCode || (await allocateAssetCode(tx, d, t));
-            return tx.asset.create({ data: { ...toData(d), assetCode, ...(saved ?? {}), verificationCode: newVerificationCode() } });
+            return tx.asset.create({ data: { ...assetData(d), assetCode, ...(saved ?? {}), verificationCode: newVerificationCode() } });
           },
           { maxWait: 15_000, timeout: 20_000 },
         );
@@ -172,7 +122,7 @@ export async function updateAsset(id: string, fd: FormData): Promise<ActionResul
     const before = await prisma.asset.findFirst({ where: { id, deletedAt: null, ...assetScope(user) } });
     if (!before) return fail("ไม่พบครุภัณฑ์");
     const t = await getTerms();
-    const d = schema(t).parse(formToObject(fd));
+    const d = assetSchema(t).parse(formToObject(fd));
     await assertRefs(d.categoryId, d.locationId, user);
     const image = imageFrom(fd);
     const removeImage = fd.get("removeImage") === "on";
@@ -187,7 +137,7 @@ export async function updateAsset(id: string, fd: FormData): Promise<ActionResul
     // user's section since `before` was read.
     const { count } = await prisma.asset.updateMany({
       where: { id, deletedAt: null, ...assetScope(user) },
-      data: { ...toData(d), ...imageFields },
+      data: { ...assetData(d), ...imageFields },
     });
     if (count !== 1) {
       if (saved) await deleteStoredFiles(saved.imageFileName, saved.thumbFileName);
@@ -209,7 +159,7 @@ export async function updateAsset(id: string, fd: FormData): Promise<ActionResul
       if (pub(before.categoryId) && !pub(row.categoryId)) await hideAssetPhotos({ id });
     }
 
-    const changed = (Object.keys(d) as (keyof Parsed)[]).filter(
+    const changed = (Object.keys(d) as (keyof AssetInput)[]).filter(
       (k) => String(before[k] ?? "") !== String(row[k] ?? ""),
     );
     await logAudit({

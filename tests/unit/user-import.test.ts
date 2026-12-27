@@ -43,6 +43,12 @@ describe("parseUserImport", () => {
     expect(r.rows[0].line).toBe(3);
   });
 
+  it("e-mail is optional: blank, or no column at all", () => {
+    const blank = parseUserImport(file(["a.one", "", "", "A", "", "", ""], ["b.two", "", "", "B", "", "", ""]), sections, none);
+    expect(blank.ok && blank.rows.map((r) => r.email)).toEqual([null, null]);
+    expect(parseUserImport(toCsv(["username", "displayName"], [["a.one", "A"]]), sections, none).ok).toBe(true);
+  });
+
   it("reports every bad row and imports nothing", () => {
     const r = parseUserImport(
       file(
@@ -57,11 +63,10 @@ describe("parseUserImport", () => {
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.issues.map((i) => i.line)).toEqual([4, 5, 6, 7]);
+    expect(r.issues.map((i) => i.line)).toEqual([4, 5, 6]);
     expect(r.issues[0].errors).toContain("ชื่อผู้ใช้ซ้ำในไฟล์");
     expect(r.issues[1].errors.length).toBe(4); // username, email, name, role
     expect(r.issues[2].errors).toEqual(["ชื่อผู้ใช้นี้มีในระบบแล้ว", "ไม่พบแผนก “ไม่มีแผนกนี้”"]);
-    expect(r.issues[3].errors).toEqual(["กรุณากรอกอีเมล"]);
   });
 
   it("rejects files without the required columns or rows", () => {

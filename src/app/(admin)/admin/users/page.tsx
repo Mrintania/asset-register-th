@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { DemoBadge } from "@/components/ui/StatusBadge";
 import { canSendMail } from "@/lib/mail";
+import { PasswordLinkButton } from "./PasswordLink";
 import { EditUserForm, NewUserForm } from "./UserForms";
 import { deleteUser, resetMfa, revokeSessions, sendPasswordLink, unlockUser } from "./actions";
 
@@ -161,6 +162,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                                 title="ล้าง MFA"
                                 body={`ลบการตั้งค่า MFA ทั้งหมดของ ${u.username} (กรณีทำมือถือหาย/เข้าอีเมลไม่ได้) — ผู้ใช้จะเข้าสู่ระบบด้วยรหัสผ่านอย่างเดียวจนกว่าจะตั้งค่าใหม่ ใช่หรือไม่?`}
                               />{" "}
+                            </>
+                          )}
+                          {u.isActive && (
+                            <>
+                              <PasswordLinkButton id={u.id} username={u.username} />{" "}
                             </>
                           )}
                           {mailReady && u.email && u.isActive && (

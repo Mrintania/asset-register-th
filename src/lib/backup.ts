@@ -436,16 +436,26 @@ export async function listBackups(dir = backupDir()): Promise<BackupInfo[]> {
   } catch {
     return [];
   }
-  const out = await Promise.all(
-    names.map(async (name) => {
-      const file = path.join(dir, name);
-      const s = await stat(file).catch(() => null);
-      if (!s?.isFile()) return null;
-      const manifest = await readManifest(file).catch(() => null);
-      return { name, size: s.size, createdAt: s.mtime, label: name.match(BACKUP_NAME_RE)![4] as BackupLabel, manifest };
-    }),
-  );
+  const out = await Promise.all(names.map((name) => describeBackup(dir, name)));
   return out.filter((b): b is BackupInfo => !!b).sort((a, b) => b.name.localeCompare(a.name));
+}
+
+/**
+ * The newest backup taken here, or null. Uploaded files don't count: they can
+ * be old or from another machine. Opens one file only.
+ */
+export async function latestBackup(dir = backupDir()): Promise<BackupInfo | null> {
+  const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => BACKUP_NAME_RE.test(n) && !n.endsWith("-upload.tar.gz"));
+  const name = names.sort().at(-1);
+  return name ? describeBackup(dir, name) : null;
+}
+
+async function describeBackup(dir: string, name: string): Promise<BackupInfo | null> {
+  const file = path.join(dir, name);
+  const s = await stat(file).catch(() => null);
+  if (!s?.isFile()) return null;
+  const manifest = await readManifest(file).catch(() => null);
+  return { name, size: s.size, createdAt: s.mtime, label: name.match(BACKUP_NAME_RE)![4] as BackupLabel, manifest };
 }
 
 function modelOf(entryName: string): BackupModel | null {

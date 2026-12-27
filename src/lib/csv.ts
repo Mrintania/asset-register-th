@@ -18,7 +18,10 @@ export function toCsv(header: string[], rows: unknown[][]): string {
  * apostrophe added by csvCell() to defuse formulas is NOT removed here —
  * callers trim it per column if they accept such values.
  */
-export function parseCsv(text: string): string[][] {
+export const parseCsv = (text: string): string[][] => parseCsvRows(text).map((r) => r.cells);
+
+/** As parseCsv(), with the row number the spreadsheet shows (blank rows count). */
+export function parseCsvRows(text: string): { line: number; cells: string[] }[] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -50,5 +53,22 @@ export function parseCsv(text: string): string[][] {
     rows.push(row);
   }
   // Drop blank lines (Excel leaves trailing ",,,," rows too).
-  return rows.filter((r) => r.some((c) => c.trim() !== ""));
+  return rows.map((cells, n) => ({ line: n + 1, cells })).filter((r) => r.cells.some((c) => c.trim() !== ""));
 }
+
+/**
+ * Bytes of an uploaded CSV → text; null when it is neither UTF-8 nor Thai ANSI.
+ * Excel on Thai Windows saves plain "CSV" as windows-874.
+ */
+export function decodeCsv(bytes: ArrayBuffer): string | null {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    const text = new TextDecoder("windows-874").decode(bytes);
+    // Unassigned bytes and control characters: some other encoding, or not text.
+    return /[\uFFFD\u0000-\u0008\u0080-\u009F]/.test(text) || !/[\u0E00-\u0E7F]/.test(text) ? null : text;
+  }
+}
+
+/** A cell as typed: trimmed, without the apostrophe csvCell() adds. */
+export const cleanCell = (v: string | undefined) => (v ?? "").trim().replace(/^'(?=[=+\-@])/, "");

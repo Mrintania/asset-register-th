@@ -2,12 +2,15 @@
 
 import { useTerms } from "@/components/ui/TermsProvider";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionForm, Field, SubmitButton } from "@/components/ui/ActionForm";
 import { NewPasswordFields } from "@/components/ui/NewPasswordFields";
 import { ROLES } from "@/lib/labels";
 import { roleLabel } from "@/lib/terms";
-import { createUser, resetPassword, updateUser } from "./actions";
+import { CopyField } from "@/components/ui/CopyField";
+import { createUser, resetPassword, updateUser, type PasswordLink } from "./actions";
+import { LinkNote } from "./PasswordLink";
 
 export interface UserValues {
   id: string;
@@ -70,8 +73,24 @@ function ProfileFields({ v, sections }: { v: UserValues | null; sections: Sectio
 
 export function NewUserForm({ sections, mailReady }: { sections: SectionOption[]; mailReady: boolean }) {
   const [invite, setInvite] = useState(mailReady);
+  const [link, setLink] = useState<PasswordLink | null>(null);
+  const router = useRouter();
   return (
-    <ActionForm action={createUser} resetOnSuccess>
+    <ActionForm
+      action={createUser}
+      resetOnSuccess
+      onSuccess={(r) => {
+        setLink((r.ok && (r.data as PasswordLink | undefined)) || null);
+        router.refresh();
+      }}
+    >
+      {link && (
+        <div className="alert alert-success">
+          <div className="fw-medium mb-2">ลิงก์ตั้งรหัสผ่านของ {link.username}</div>
+          <CopyField key={link.url} value={link.url} label={`ลิงก์ตั้งรหัสผ่านของ ${link.username}`} />
+          <LinkNote hours={link.hours} />
+        </div>
+      )}
       <Field name="username" label="ชื่อผู้ใช้ (สำหรับเข้าสู่ระบบ)" required>
         <input id="username" name="username" className="form-control" autoComplete="off" />
       </Field>
@@ -93,7 +112,7 @@ export function NewUserForm({ sections, mailReady }: { sections: SectionOption[]
         </div>
       )}
       {!invite && <NewPasswordFields label="รหัสผ่านเริ่มต้น" />}
-      {!invite && <div className="form-text mt-n2 mb-3">เว้นว่างได้ถ้าใส่อีเมล (ผู้ใช้ตั้งรหัสผ่านจาก “ลืมรหัสผ่าน” หรือเข้าด้วย Google)</div>}
+      {!invite && <div className="form-text mt-n2 mb-3">เว้นว่างได้ (แนะนำ) — ระบบจะให้ลิงก์สำหรับคัดลอกส่งให้ผู้ใช้ตั้งรหัสผ่านเอง</div>}
       <SubmitButton icon="bi-person-plus">เพิ่มผู้ใช้</SubmitButton>
     </ActionForm>
   );
@@ -116,13 +135,12 @@ export function EditUserForm({ v, sections }: { v: UserValues; sections: Section
             id="isActive"
             name="isActive"
             defaultChecked={v.isActive}
-            disabled={!v.hasPassword && !v.email}
           />
           <label className="form-check-label" htmlFor="isActive">
             เปิดใช้งานบัญชี
           </label>
-          {!v.hasPassword && !v.email && (
-            <div className="small text-secondary">ยังไม่มีรหัสผ่านหรืออีเมล — ตั้งรหัสผ่านใหม่ด้านล่าง หรือใส่อีเมลก่อน</div>
+          {!v.hasPassword && (
+            <div className="small text-secondary">ยังไม่มีรหัสผ่าน — เปิดใช้งานแล้วกด “คัดลอกลิงก์ตั้งรหัสผ่าน” ในรายการ หรือตั้งรหัสผ่านให้ด้านล่าง</div>
           )}
         </div>
         <div className="d-flex gap-2">
