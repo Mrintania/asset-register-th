@@ -92,6 +92,14 @@ fake() {
   rm -rf "${WORK:?}/$v"
 }
 
+step "reset-admin"
+sql "INSERT INTO users (id, username, displayName, role, passwordHash, updatedAt) VALUES ('check', 'check', 'Check', 'ADMIN', '!', NOW())" || fail "insert admin"
+link=$(./manage.sh reset-admin | grep -o 'https://.*')
+expect "link uses the site's address" "${link%%\?*}" "https://asset.example.go.th/reset-password"
+curl -s -H 'Host: asset.example.go.th' "$HTTP/reset-password?${link#*\?}" | grep -q 'name="password"' || fail "link does not open the form"
+echo "ok  link opens the password form"
+sql "DELETE FROM users WHERE id = 'check'"
+
 step "upgrade"
 fake 98.0.0 "RUN grep -rlF 'v$VERSION' /app/.next /app/server.js | xargs sed -i 's/v$VERSION/v98.0.0/g'"
 ./manage.sh upgrade "$WORK/98.0.0.tar.gz"
