@@ -40,24 +40,26 @@ export default async function LabelsPage({
         />
         <AssetFilterBar basePath="/admin/labels" filters={f} categories={opts.categories} locations={opts.locations} />
       </div>
-      <div className="label-sheet row row-cols-3 g-2 bg-white p-2 rounded-3">
-        {rows.map((a) => (
-          <div className="col print-avoid-break" key={a.id}>
-            <div className="border rounded-2 p-2 d-flex gap-2 align-items-center h-100" style={{ fontSize: 11 }}>
-              <img src={`/api/qr/${a.verificationCode}`} alt="" width={72} height={72} />
-              <div className="min-w-0 lh-sm">
-                <div className="text-secondary text-truncate" style={{ fontSize: 9 }}>
-                  {settings.organizationName}
-                </div>
-                <div className="fw-bold text-break">{a.assetCode}</div>
-                <div className="text-truncate">{a.assetName}</div>
-                <div className="font-monospace" style={{ fontSize: 10 }}>
-                  {a.verificationCode}
+      <div className="label-scroll">
+        <div className="label-sheet row row-cols-3 g-2 bg-white p-2 rounded-3">
+          {rows.map((a) => (
+            <div className="col print-avoid-break" key={a.id}>
+              <div className="border rounded-2 p-2 d-flex gap-2 align-items-center h-100" style={{ fontSize: 11 }}>
+                <img src={`/api/qr/${a.verificationCode}`} alt="" width={72} height={72} />
+                <div className="min-w-0 lh-sm">
+                  <div className="text-secondary text-truncate" style={{ fontSize: 9 }}>
+                    {settings.organizationName}
+                  </div>
+                  <div className="fw-bold text-break">{a.assetCode}</div>
+                  <div className="text-truncate">{a.assetName}</div>
+                  <div className="font-monospace" style={{ fontSize: 10 }}>
+                    {a.verificationCode}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </>
   );

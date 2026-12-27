@@ -16,7 +16,7 @@ export function AssetThumb({
   const src = fileUrl(thumbFileName);
   if (src) return <img src={src} alt={alt} className="asset-thumb" loading="lazy" />;
   return (
-    <span className="asset-avatar" style={{ background: `${color}1a` }} aria-hidden>
+    <span className="asset-avatar" style={{ background: `${color}1a` }} role="img" aria-label={alt}>
       {icon}
     </span>
   );

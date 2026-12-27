@@ -76,7 +76,7 @@ export default async function ImportAssetsPage() {
                   </Link>
                 )}
               </div>
-              <ul className="list-group list-group-flush small" style={{ maxHeight: 260, overflow: "auto" }}>
+              <ul className="list-group list-group-flush small" style={{ maxHeight: 260, overflow: "auto" }} tabIndex={0} aria-label={`${l.title}ที่ใช้ได้`}>
                 {l.items.length === 0 && <li className="list-group-item text-secondary">ยังไม่มี{l.title} — ต้องเพิ่มก่อนนำเข้า</li>}
                 {l.items.map((x) => (
                   <li key={x.id} className="list-group-item d-flex justify-content-between gap-2">

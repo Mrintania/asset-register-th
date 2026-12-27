@@ -79,7 +79,7 @@ export default async function PrintReport({
       </div>
       <div className="row text-center mt-5 print-avoid-break">
         {reportSignatures(st).map(([role, name, pos]) => (
-          <div className="col-4" key={role}>
+          <div className="col-12 col-sm-4 mb-4 mb-sm-0" key={role}>
             <div>ลงชื่อ ....................................</div>
             <div className="mt-1">( {name || "...................................."} )</div>
             <div>{pos || "ตำแหน่ง ...................................."}</div>

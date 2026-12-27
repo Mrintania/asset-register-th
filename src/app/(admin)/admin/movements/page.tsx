@@ -103,7 +103,7 @@ export default async function MovementsPage({
                       {canWrite && (
                         <Link
                           href={`/admin/movements/new?code=${encodeURIComponent(m.asset.assetCode)}`}
-                          className="btn btn-sm btn-outline-success"
+                          className="btn btn-sm btn-success"
                         >
                           รับคืน
                         </Link>

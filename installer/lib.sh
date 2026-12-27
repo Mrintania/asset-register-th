@@ -10,9 +10,9 @@ dc() { docker compose "$@"; }
 cli() { dc exec -T app node /app/cli.cjs "$@"; }
 
 check_docker() {
-  command -v docker >/dev/null || die "ยังไม่ได้ติดตั้ง Docker — ติดตั้งตาม https://docs.docker.com/engine/install/ แล้วรันใหม่"
+  command -v docker >/dev/null || die "ยังไม่ได้ติดตั้ง Docker — ติดตั้งตามข้อ 1 ใน README.md แล้วรันใหม่"
   docker info >/dev/null 2>&1 || die "ใช้งาน Docker ไม่ได้ — ตรวจว่า Docker ทำงานอยู่ หรือรันคำสั่งนี้ด้วย sudo"
-  docker compose version >/dev/null 2>&1 || die "ไม่พบ Docker Compose รุ่น 2 — ติดตั้งแพ็กเกจ docker-compose-plugin แล้วรันใหม่"
+  docker compose version >/dev/null 2>&1 || die "ไม่พบ Docker Compose รุ่น 2 — ติดตั้งแพ็กเกจ docker-compose-v2 (หรือ docker-compose-plugin) แล้วรันใหม่"
 }
 
 # check_package <dir>: complete, and built for this machine's processor
@@ -37,6 +37,9 @@ load_images() {
 }
 
 env_get() { sed -n "s/^$1=//p" .env | tail -n 1; }
+
+# newer <old> <new>: "~" sorts first, so 1.0.0-rc.1 comes before 1.0.0
+newer() { [ "$(printf '%s\n%s\n' "$1" "$2" | tr - '~' | sort -V | tail -n 1)" = "$(printf '%s' "$2" | tr - '~')" ]; }
 
 # wait_healthy <version> [seconds]: the app answers, reports that version and reaches the database
 wait_healthy() {
