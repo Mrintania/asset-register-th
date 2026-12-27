@@ -123,6 +123,10 @@ export function sequencePrefix(p: NumberPattern, v: NumberValues): string {
   return out;
 }
 
+/** Numbers with the same key share one running number. */
+export const sequenceKey = (p: NumberPattern, v: NumberValues): string =>
+  JSON.stringify(p.parts.map((x) => (shared(p, x) ? null : fixed(x, v))));
+
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 /** Next running number, given numbers already used anywhere in the register. */

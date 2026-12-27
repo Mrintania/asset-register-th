@@ -33,7 +33,7 @@ export async function resetPasswordAction(fd: FormData): Promise<ActionResult> {
   // Any other outstanding link for this account is now stale.
   await prisma.passwordToken.deleteMany({ where: { userId: u.id } });
   await logAudit({
-    action: t.purpose === "invite" ? "ตั้งรหัสผ่านครั้งแรก" : "ตั้งรหัสผ่านใหม่ด้วยลิงก์อีเมล",
+    action: t.purpose === "invite" ? "ตั้งรหัสผ่านครั้งแรก" : "ตั้งรหัสผ่านใหม่ด้วยลิงก์",
     entityType: "AUTH",
     entityId: u.id,
     detail: { username: u.username },

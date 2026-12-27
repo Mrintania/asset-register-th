@@ -1,14 +1,14 @@
 import "server-only";
 import type { Role } from "@prisma/client";
-import { parseCsv } from "@/lib/csv";
+import { cleanCell as clean, parseCsvRows } from "@/lib/csv";
 import { ROLE_LABEL, ROLES } from "@/lib/labels";
 import { DEFAULT_TERMS, roleLabel, type Terms } from "@/lib/terms";
 import { optEmail, usernameSchema } from "@/lib/user-input";
 
 // Bulk user import (admin). CSV only — Excel opens and saves the template as
 // "CSV UTF-8". Passwords are deliberately NOT a column: a spreadsheet of
-// plaintext passwords is a leak waiting to happen. Each imported user gets an
-// e-mail, then sets a password from an invite link or signs in with Google.
+// plaintext passwords is a leak waiting to happen. Each imported user sets a
+// password from a link (e-mailed, or copied by the admin) or signs in with Google.
 
 export const IMPORT_MAX_ROWS = 500;
 export const IMPORT_MAX_BYTES = 512 * 1024;
@@ -19,7 +19,7 @@ const HINT_MARK = "ชื่อผู้ใช้ (a-z 0-9 . _ -) *";
 export const IMPORT_COLUMNS = ["username", "email", "rank", "displayName", "position", "role", "section"] as const;
 export const importHints = (t: Terms) => [
   HINT_MARK,
-  "อีเมล *",
+  "อีเมล (ไม่มีให้เว้นว่าง)",
   "ยศ/คำนำหน้า",
   "ชื่อ สกุล *",
   "ตำแหน่ง",
@@ -36,7 +36,7 @@ export interface ImportSection {
 export interface ImportRow {
   line: number;
   username: string;
-  email: string;
+  email: string | null;
   rank: string | null;
   displayName: string;
   position: string | null;
@@ -55,7 +55,6 @@ export type ImportParse =
   | { ok: true; rows: ImportRow[] }
   | { ok: false; message: string; issues: ImportIssue[]; rows: ImportRow[] };
 
-const clean = (v: string | undefined) => (v ?? "").trim().replace(/^'(?=[=+\-@])/, "");
 const opt = (v: string, max: number) => (v ? v.slice(0, max) : null);
 
 function parseRole(v: string, t: Terms): Role | null {
@@ -77,22 +76,21 @@ export function parseUserImport(
   taken: { usernames: Set<string>; emails: Set<string> },
   t: Terms = DEFAULT_TERMS,
 ): ImportParse {
-  const table = parseCsv(text);
+  const table = parseCsvRows(text);
   if (table.length === 0) return { ok: false, message: "ไฟล์ว่างเปล่า", issues: [], rows: [] };
 
-  const header = table[0].map((h) => clean(h).replace(/\s+/g, "").toLowerCase());
+  const header = table[0].cells.map((h) => clean(h).replace(/\s+/g, "").toLowerCase());
   const idx = Object.fromEntries(IMPORT_COLUMNS.map((c) => [c, header.indexOf(c.toLowerCase())])) as Record<
     (typeof IMPORT_COLUMNS)[number],
     number
   >;
-  const missing = (["username", "email", "displayName"] as const).filter((c) => idx[c] < 0);
+  const missing = (["username", "displayName"] as const).filter((c) => idx[c] < 0);
   if (missing.length)
     return { ok: false, message: `ไม่พบคอลัมน์ ${missing.join(", ")} — กรุณาใช้ไฟล์ Template ของระบบ`, issues: [], rows: [] };
 
-  // line = row number as Excel shows it (header is row 1; blank rows aside).
   const body = table
     .slice(1)
-    .map((r, i) => ({ r, line: i + 2 }))
+    .map(({ cells, line }) => ({ r: cells, line }))
     .filter(({ r }) => clean(r[idx.username]) !== HINT_MARK);
   if (body.length === 0) return { ok: false, message: "ไม่มีข้อมูลผู้ใช้ในไฟล์", issues: [], rows: [] };
   if (body.length > IMPORT_MAX_ROWS)
@@ -122,8 +120,9 @@ export function parseUserImport(
     const em = optEmail.safeParse(get("email"));
     const email = em.success ? em.data : null;
     if (!em.success) errors.push(em.error.issues[0].message);
-    else if (!email) errors.push("กรุณากรอกอีเมล");
-    else if (seenEmail.has(email)) errors.push("อีเมลซ้ำในไฟล์");
+    else if (!email) {
+      // Optional: the admin hands over a link instead.
+    } else if (seenEmail.has(email)) errors.push("อีเมลซ้ำในไฟล์");
     else if (taken.emails.has(email)) errors.push("อีเมลนี้ถูกใช้กับบัญชีอื่นแล้ว");
 
     const displayName = get("displayName");
@@ -147,7 +146,7 @@ export function parseUserImport(
       rows.push({
         line,
         username,
-        email: email!,
+        email,
         rank: opt(get("rank"), 64),
         displayName,
         position: opt(get("position"), 191),

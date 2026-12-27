@@ -29,6 +29,8 @@ const KEYS = {
 } as const;
 
 const SYSTEM = { id: null, displayName: "ระบบ (สำรองอัตโนมัติ)" };
+/** Audit action, also read by the status page. */
+export const BACKUP_FAILED = "สำรองข้อมูลอัตโนมัติล้มเหลว";
 const TICK_MS = 10 * 60_000;
 const RETRY_AFTER_FAILURE_MS = 60 * 60_000;
 
@@ -93,7 +95,7 @@ export async function runScheduledBackup(db: Db, now = new Date(), dir = backupD
   } catch (e) {
     if (e instanceof BackupError) return null; // another backup/restore is running — next tick
     g.__eduBackupFailedAt = now.getTime();
-    await logAudit({ action: "สำรองข้อมูลอัตโนมัติล้มเหลว", entityType: "BACKUP", detail: String(e).slice(0, 500), actor: SYSTEM });
+    await logAudit({ action: BACKUP_FAILED, entityType: "BACKUP", detail: String(e).slice(0, 500), actor: SYSTEM });
     throw e;
   }
 }

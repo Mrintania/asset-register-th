@@ -54,10 +54,16 @@ export default async function AssetsPage({
               รายงาน
             </Link>
             {can(user.role, "asset:write") && (
-              <Link href="/admin/assets/new" className="btn btn-primary">
-                <i className="bi bi-plus-lg me-1" />
-                เพิ่มครุภัณฑ์
-              </Link>
+              <>
+                <Link href="/admin/assets/import" className="btn btn-outline-primary">
+                  <i className="bi bi-file-earmark-arrow-up me-1" />
+                  นำเข้า (CSV)
+                </Link>
+                <Link href="/admin/assets/new" className="btn btn-primary">
+                  <i className="bi bi-plus-lg me-1" />
+                  เพิ่มครุภัณฑ์
+                </Link>
+              </>
             )}
           </>
         }

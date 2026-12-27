@@ -6,6 +6,8 @@ import { useRef, useState, useTransition } from "react";
 import { roleLabel } from "@/lib/terms";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { Role } from "@prisma/client";
+import { CopyField } from "@/components/ui/CopyField";
+import { LinkNote } from "../PasswordLink";
 import { importUsersAction, type ImportResult } from "./actions";
 
 export function ImportForm({ mailReady }: { mailReady: boolean }) {
@@ -43,6 +45,7 @@ export function ImportForm({ mailReady }: { mailReady: boolean }) {
   const checked = result?.ok && !result.data?.imported;
   const issues = result?.data?.issues ?? [];
   const rows = result?.data?.rows ?? [];
+  const links = result?.data?.links ?? [];
 
   return (
     <div className="card">
@@ -74,7 +77,7 @@ export function ImportForm({ mailReady }: { mailReady: boolean }) {
           <label className="form-check-label" htmlFor="sendInvite">
             ส่งอีเมลเชิญให้ผู้ใช้ตั้งรหัสผ่าน (ลิงก์ใช้ได้ 72 ชั่วโมง)
           </label>
-          {!mailReady && <div className="form-text text-warning-emphasis">ยังไม่ได้ตั้งค่า SMTP — ผู้ใช้เข้าสู่ระบบด้วย Google ได้ หรือส่งลิงก์ภายหลัง</div>}
+          {!mailReady && <div className="form-text text-warning-emphasis">ระบบยังไม่ได้ตั้งค่าอีเมล — หลังนำเข้าจะมีลิงก์ตั้งรหัสผ่านของทุกคนให้คัดลอกไปส่งเอง</div>}
         </div>
         <div className="d-flex flex-wrap gap-2">
           <button type="button" className="btn btn-outline-primary" onClick={() => run("check")} disabled={!file || pending}>
@@ -91,6 +94,18 @@ export function ImportForm({ mailReady }: { mailReady: boolean }) {
       {result && (
         <div className="card-body border-top">
           <div className={`alert ${result.ok ? "alert-success" : "alert-danger"} small`}>{result.message}</div>
+          {links.length > 0 && (
+            <div className="alert alert-warning">
+              <div className="fw-medium mb-2">ลิงก์ตั้งรหัสผ่าน {links.length} คน — แสดงครั้งเดียว คัดลอกก่อนออกจากหน้านี้</div>
+              <CopyField
+                rows={Math.min(links.length + 1, 12)}
+                label="ลิงก์ตั้งรหัสผ่านทุกคน"
+                value={links.map((l) => [l.username, l.name, l.url].join("\t")).join("\n")}
+              />
+              <LinkNote hours={result.data?.hours ?? 0} />
+              <div className="small text-secondary">วางลงใน Excel ได้เป็น 3 คอลัมน์ · ส่งให้แต่ละคนเฉพาะลิงก์ของตนเอง</div>
+            </div>
+          )}
           {issues.length > 0 && (
             <div className="table-responsive mb-3">
               <table className="table table-sm small">
@@ -131,7 +146,7 @@ export function ImportForm({ mailReady }: { mailReady: boolean }) {
                       <td>{r.line}</td>
                       <td>{r.username}</td>
                       <td>{r.name}</td>
-                      <td className="text-break">{r.email}</td>
+                      <td className="text-break">{r.email ?? "-"}</td>
                       <td>
                         {roleLabel(r.role as Role, t)}
                         {r.section && <div className="text-secondary">{r.section}</div>}

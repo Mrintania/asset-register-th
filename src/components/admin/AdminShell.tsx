@@ -45,6 +45,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/audit", label: "ประวัติการใช้งาน", icon: "bi-journal-text", cap: "audit:read" },
       { href: "/admin/backup", label: "สำรองข้อมูล", icon: "bi-database-down", cap: "backup:manage" },
       { href: "/admin/settings", label: "ตั้งค่าระบบ", icon: "bi-gear", cap: "settings:write" },
+      { href: "/admin/status", label: "สถานะระบบ", icon: "bi-heart-pulse", cap: "settings:write" },
     ],
   },
 ];

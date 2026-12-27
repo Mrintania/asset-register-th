@@ -13,7 +13,7 @@ import { revokeUserSessions } from "@/lib/session";
 import { fail, formToObject, ok, optStr, parseId, reqStr, toActionError, type ActionResult } from "@/lib/action";
 import { optEmail, uniqueViolation, usernameSchema } from "@/lib/user-input";
 import { canSendMail, sendMail } from "@/lib/mail";
-import { issuePasswordToken, INVITE_HOURS, RESET_MINUTES } from "@/lib/password-token";
+import { issueHandoverLinks, issuePasswordToken, INVITE_HOURS, RESET_MINUTES } from "@/lib/password-token";
 import { inviteMail, resetPasswordMail } from "@/lib/email-templates";
 import { allowedDomain, googleConfigured } from "@/lib/google";
 
@@ -58,7 +58,13 @@ async function mailPasswordLink(u: { id: string; username: string; displayName: 
   );
 }
 
-export async function createUser(fd: FormData): Promise<ActionResult> {
+export interface PasswordLink {
+  username: string;
+  url: string;
+  hours: number;
+}
+
+export async function createUser(fd: FormData): Promise<ActionResult<PasswordLink | undefined>> {
   try {
     const actor = await assertUser("user:manage");
     const raw = formToObject(fd);
@@ -67,8 +73,8 @@ export async function createUser(fd: FormData): Promise<ActionResult> {
     const username = un.data;
     const p = profile.parse(raw);
     const invite = raw.sendInvite === "on";
-    // A password is optional when the person can set one from an e-mailed
-    // link or sign in with Google instead.
+    // Without a password the person sets one from a link: e-mailed, or shown
+    // to the admin once to hand over.
     let passwordHash = NO_PASSWORD;
     if (raw.password) {
       const pw = passwordSchema([username, p.displayName]).safeParse(raw.password);
@@ -76,10 +82,6 @@ export async function createUser(fd: FormData): Promise<ActionResult> {
       const password = pw.data;
       if (raw.passwordConfirm !== password) return fail(PW_MISMATCH, { passwordConfirm: PW_MISMATCH });
       passwordHash = await hashPassword(password);
-    } else if (!p.email) {
-      return fail("กรุณาตั้งรหัสผ่านเริ่มต้น หรือใส่อีเมลเพื่อให้ผู้ใช้ตั้งรหัสผ่าน/เข้าสู่ระบบด้วย Google เอง", {
-        password: "ต้องมีรหัสผ่าน หรืออีเมล",
-      });
     }
     if (invite && (!p.email || !canSendMail())) return fail("ส่งอีเมลเชิญไม่ได้: ไม่มีอีเมลหรือระบบยังไม่ได้ตั้งค่าการส่งอีเมล");
     const u = await prisma.user.create({ data: { username, ...(await profileData(p)), passwordHash } });
@@ -101,7 +103,8 @@ export async function createUser(fd: FormData): Promise<ActionResult> {
       }
       return ok(`เพิ่มผู้ใช้ ${username} และส่งอีเมลเชิญไปที่ ${u.email} แล้ว`);
     }
-    return ok(`เพิ่มผู้ใช้ ${username} แล้ว`);
+    if (passwordHash !== NO_PASSWORD) return ok(`เพิ่มผู้ใช้ ${username} แล้ว`);
+    return ok(`เพิ่มผู้ใช้ ${username} แล้ว — ส่งลิงก์ให้ผู้ใช้ตั้งรหัสผ่าน`, await handoverLink(u, actor));
   } catch (e) {
     return uniqueViolation(e) ?? toActionError(e);
   }
@@ -114,12 +117,8 @@ export async function updateUser(id: string, fd: FormData): Promise<ActionResult
     const p = await profileData(profile.parse(formToObject(fd)));
     const isActive = fd.get("isActive") === "on";
     if (id === actor.id && (p.role !== "ADMIN" || !isActive)) return fail("ไม่สามารถลดสิทธิ์หรือระงับบัญชีของตนเองได้");
-    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, passwordHash: true, email: true } });
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, email: true } });
     if (!target) return fail("ไม่พบผู้ใช้");
-    // e.g. a demo account: it has no password anyone knows yet, and no
-    // e-mail to set one from (or to sign in with Google).
-    if (isActive && !hasUsablePassword(target.passwordHash) && !p.email)
-      return fail("บัญชีนี้ยังไม่มีรหัสผ่านหรืออีเมล — ตั้งรหัสผ่านใหม่หรือใส่อีเมลก่อนเปิดใช้งาน");
     if ((p.role !== "ADMIN" || !isActive) && target.role === "ADMIN" && (await activeAdminsExcept(id)) === 0)
       return fail("ต้องมีผู้ดูแลระบบที่ใช้งานได้อย่างน้อย 1 คน");
     const u = await prisma.user.update({
@@ -129,8 +128,9 @@ export async function updateUser(id: string, fd: FormData): Promise<ActionResult
     });
     if (!isActive) await revokeUserSessions(id);
     // A set-password link or e-mail code already sent to the old address must
-    // not outlive the correction (mistyped, former owner, compromised mailbox).
-    if ((target.email ?? null) !== (u.email ?? null)) {
+    // not outlive the correction (mistyped, former owner, compromised mailbox),
+    // nor work again when a suspended account is re-enabled.
+    if (!isActive || (target.email ?? null) !== (u.email ?? null)) {
       await prisma.passwordToken.deleteMany({ where: { userId: id } });
       await prisma.oneTimeCode.deleteMany({ where: { userId: id } });
     }
@@ -232,6 +232,27 @@ export async function sendPasswordLink(id: string): Promise<ActionResult> {
   } catch (e) {
     console.error("[users] password link failed", e);
     return fail("ส่งอีเมลไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า SMTP");
+  }
+}
+
+async function handoverLink(u: { id: string; username: string; passwordHash: string }, actor: { id: string; displayName: string }): Promise<PasswordLink> {
+  const url = (await issueHandoverLinks([{ id: u.id, hasPassword: hasUsablePassword(u.passwordHash) }])).get(u.id)!;
+  // The link itself is a credential: it goes to the admin's screen only.
+  await logAudit({ action: "สร้างลิงก์ตั้งรหัสผ่าน", entityType: "USER", entityId: u.id, detail: { username: u.username, hours: INVITE_HOURS }, actor });
+  return { username: u.username, url, hours: INVITE_HOURS };
+}
+
+/** A set-password link for the admin to copy and hand over (works without e-mail). */
+export async function createPasswordLink(id: string): Promise<ActionResult<PasswordLink>> {
+  try {
+    const actor = await assertUser("user:manage");
+    id = parseId(id);
+    const u = await prisma.user.findUnique({ where: { id }, select: { id: true, username: true, isActive: true, passwordHash: true } });
+    if (!u) return fail("ไม่พบผู้ใช้");
+    if (!u.isActive) return fail("บัญชีถูกระงับ — เปิดใช้งานก่อน");
+    return ok("สร้างลิงก์แล้ว", await handoverLink(u, actor));
+  } catch (e) {
+    return toActionError(e);
   }
 }
 
