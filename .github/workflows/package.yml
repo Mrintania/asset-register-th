@@ -25,6 +25,8 @@ jobs:
           docker image rm mysql:8.4 caddy:2-alpine
           scripts/test-install.sh "$(ls dist/*.tar.gz | grep -v offline)"
       - name: Attach to the release
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes "วิธีติดตั้งอยู่ใน README.md ของชุดติดตั้ง · รายการเปลี่ยนแปลงอยู่ใน CHANGELOG.md"
+        run: |
+          cp installer/README.md dist/INSTALL.md
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag ${{ contains(github.ref_name, '-') && '--prerelease' || '' }} --title "$GITHUB_REF_NAME" --notes "วิธีติดตั้งอยู่ใน README.md ของชุดติดตั้ง · รายการเปลี่ยนแปลงอยู่ใน CHANGELOG.md"
         env:
           GH_TOKEN: ${{ github.token }}

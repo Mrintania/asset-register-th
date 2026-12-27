@@ -64,7 +64,7 @@ export default async function AccountPage() {
                       เข้าสู่ระบบด้วย Google ได้
                     </span>
                   ) : (
-                    <span className="text-secondary">ใช้ได้เมื่ออีเมลเป็น @{domain}</span>
+                    <span className="text-secondary">{googleConfigured() ? `ใช้ได้เมื่ออีเมลเป็น @${domain}` : "ระบบไม่ได้เปิดใช้"}</span>
                   )}
                 </dd>
               </dl>

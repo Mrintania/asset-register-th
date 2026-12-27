@@ -19,7 +19,10 @@ const SECTIONS = "/admin/sections"; // labelled with the organisation's own word
 const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "ภาพรวม",
-    items: [{ href: "/admin", label: "แดชบอร์ด", icon: "bi-grid-1x2", cap: "asset:read" }],
+    items: [
+      { href: "/admin", label: "แดชบอร์ด", icon: "bi-grid-1x2", cap: "asset:read" },
+      { href: "/admin/help", label: "คู่มือใช้งาน", icon: "bi-book", cap: "asset:read" },
+    ],
   },
   {
     group: "งานครุภัณฑ์",

@@ -84,7 +84,7 @@ cmd_upgrade() {
   check_package "$pkg"
   new=$(cat "$pkg/VERSION")
   [ "$new" != "$old" ] || die "ใช้รุ่น $old อยู่แล้ว"
-  [ "$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -n 1)" = "$new" ] || die "รุ่น $new เก่ากว่ารุ่นที่ใช้อยู่ ($old)"
+  newer "$old" "$new" || die "รุ่น $new เก่ากว่ารุ่นที่ใช้อยู่ ($old)"
   docker image inspect "asset-register-th:$old" >/dev/null 2>&1 || die "ไม่พบโปรแกรมรุ่นเดิม ($old) ในเครื่อง จึงกลับรุ่นเดิมไม่ได้"
   in_mysql 'mysqladmin ping -h 127.0.0.1 -u$MYSQL_USER --silent' >/dev/null || die "ฐานข้อมูลไม่ทำงาน — รัน ./manage.sh restart ก่อน"
 

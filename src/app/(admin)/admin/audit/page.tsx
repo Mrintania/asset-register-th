@@ -40,7 +40,7 @@ export default async function AuditPage({
             <input name="q" className="form-control" placeholder="ค้นหาผู้ใช้ / การกระทำ / รายละเอียด" defaultValue={q ?? ""} />
           </div>
           <div className="col-md-4">
-            <select name="type" className="form-select" defaultValue={type ?? ""}>
+            <select name="type" aria-label="ประเภท" className="form-select" defaultValue={type ?? ""}>
               <option value="">ทุกประเภท</option>
               {ENTITY_TYPES.map((t) => (
                 <option key={t} value={t}>

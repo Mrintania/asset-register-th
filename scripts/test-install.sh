@@ -101,6 +101,8 @@ echo "ok  link opens the password form"
 sql "DELETE FROM users WHERE id = 'check'"
 
 step "upgrade"
+( . ./lib.sh; newer 1.0.0-rc.1 1.0.0 && newer 0.7.0 1.0.0-rc.1 && ! newer 1.0.0 1.0.0-rc.2 ) || fail "version order"
+echo "ok  release candidates come before their release"
 fake 98.0.0 "RUN grep -rlF 'v$VERSION' /app/.next /app/server.js | xargs sed -i 's/v$VERSION/v98.0.0/g'"
 ./manage.sh upgrade "$WORK/98.0.0.tar.gz"
 expect "new version runs" "$(docker compose exec -T app node /app/cli.cjs health)" v98.0.0
